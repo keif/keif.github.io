@@ -115,6 +115,7 @@ export default async (post) => {
                                 top: "-1px",
                                 right: "-1px",
                                 border: "4px solid #000",
+                                boxSizing: "border-box",
                                 background: "#ecebeb",
                                 opacity: "0.9",
                                 borderRadius: "4px",
@@ -130,7 +131,11 @@ export default async (post) => {
                         type: "div",
                         props: {
                             style: {
+                                // Positioned so it paints above the absolute shadow layer
+                                // (satori follows CSS painting order).
+                                position: "relative",
                                 border: "4px solid #000",
+                                boxSizing: "border-box",
                                 background: "#fefbfb",
                                 borderRadius: "4px",
                                 display: "flex",
@@ -157,6 +162,7 @@ export default async (post) => {
                                                 style: {
                                                     fontSize: 72,
                                                     fontWeight: "bold",
+                                                    margin: "16px 0",
                                                     maxHeight: "84%",
                                                     overflow: "hidden",
                                                 },
@@ -179,13 +185,6 @@ export default async (post) => {
                                                         props: {
                                                             children: [
                                                                 "by ",
-                                                                {
-                                                                    type: "span",
-                                                                    props: {
-                                                                        style: { color: "transparent" },
-                                                                        children: '"',
-                                                                    },
-                                                                },
                                                                 {
                                                                     type: "span",
                                                                     props: {
