@@ -41,7 +41,7 @@
         "lodash.kebabcase": "^4.1.1",
         "remark-collapse": "^0.1.2",
         "remark-toc": "^9.0.0",
-        "satori": "^0.15.2",
+        "satori": "^0.64.3",
         "sharp": "^0.35.6",
         "tailwindcss": "^4.3.5"
     },
