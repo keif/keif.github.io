@@ -12,4 +12,4 @@ issuehunt: # Add your IssueHunt username
 lfx_crowdfunding: # Add your LFX Crowdfunding project name
 polar: # Add your Polar username
 buy_me_a_coffee: keif
-custom: ['https://paypal.me/keif']
+custom: ["https://paypal.me/keif"]
