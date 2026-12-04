@@ -1,9 +1,10 @@
 # Base stage for building the static files
-FROM node:lts AS base
+FROM node:26-alpine AS base
 WORKDIR /app
 
 # Install pnpm
-RUN corepack enable && corepack prepare pnpm@latest --activate
+# corepack is no longer bundled with Node 25+; install it, then it honors package.json "packageManager"
+RUN npm install -g corepack && corepack enable
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
