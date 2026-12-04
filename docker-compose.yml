@@ -1,6 +1,6 @@
 services:
   app:
-    image: node:lts
+    image: node:26-alpine
     ports:
       - 4321:4321
     working_dir: /app
