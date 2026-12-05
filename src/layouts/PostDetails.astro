@@ -10,7 +10,7 @@ import ShareLinks from "@/components/ShareLinks.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
 import { getPath } from "@/utils/getPath"
-import { slugifyStr } from "@/utils/slugify"
+import { slugifyStr, slugifyTag } from "@/utils/slugify"
 import IconChevronLeft from "@/assets/icons/IconChevronLeft.svg"
 import IconChevronRight from "@/assets/icons/IconChevronRight.svg"
 import { SITE } from "@/config"
@@ -124,7 +124,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
       <EditPost class="sm:hidden" {hideEditPost} {post} />
 
         <ul class="mt-4 mb-8 sm:my-8">
-            {tags.map((tag) => <Tag tag={slugifyStr(tag)} tagName={tag} />)}
+            {tags.map((tag) => <Tag tag={slugifyTag(tag)} tagName={tag} />)}
         </ul>
 
         <BackToTopButton />

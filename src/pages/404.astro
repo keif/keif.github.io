@@ -7,6 +7,21 @@ import { SITE } from "@/config";
 ---
 
 <Layout title={`404 Not Found | ${SITE.title}`}>
+  <!--
+    Tag URLs used to be case-sensitive and were linked with raw tag text
+    (/tags/DevOps/, /tags/Real-Time/). Only lowercase slugs are built now, so
+    send any other /tags/<x>/ to its slug (approximates slugifyTag; it doesn't
+    split letters from digits, e.g. "web3" vs "web-3").
+    Stops if already on the slug, so a missing tag can't loop.
+  -->
+  <script is:inline>
+    (function () {
+      const m = location.pathname.match(/^\/tags\/([^/]+)\/?$/);
+      if (!m) return;
+      const slug = decodeURIComponent(m[1]).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (slug && slug !== m[1]) location.replace("/tags/" + slug + "/");
+    })();
+  </script>
   <Header />
 
   <main
