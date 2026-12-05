@@ -4,7 +4,7 @@ WORKDIR /app
 
 # Install pnpm
 # corepack is no longer bundled with Node 25+; install it, then it honors package.json "packageManager"
-RUN npm install -g corepack && corepack enable
+RUN npm install -g corepack@0.36.0 && corepack enable
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
