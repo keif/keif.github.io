@@ -24,6 +24,7 @@ export default async () => {
                                 top: "-1px",
                                 right: "-1px",
                                 border: "4px solid #000",
+                                boxSizing: "border-box",
                                 background: "#ecebeb",
                                 opacity: "0.9",
                                 borderRadius: "4px",
@@ -39,7 +40,11 @@ export default async () => {
                         type: "div",
                         props: {
                             style: {
+                                // Positioned so it paints above the absolute shadow layer
+                                // (satori follows CSS painting order).
+                                position: "relative",
                                 border: "4px solid #000",
+                                boxSizing: "border-box",
                                 background: "#fefbfb",
                                 borderRadius: "4px",
                                 display: "flex",
@@ -77,14 +82,18 @@ export default async () => {
                                                     {
                                                         type: "p",
                                                         props: {
-                                                            style: { fontSize: 72, fontWeight: "bold" },
+                                                            style: {
+                                                                fontSize: 72,
+                                                                fontWeight: "bold",
+                                                                margin: "16px 0",
+                                                            },
                                                             children: SITE.title,
                                                         },
                                                     },
                                                     {
                                                         type: "p",
                                                         props: {
-                                                            style: { fontSize: 28 },
+                                                            style: { fontSize: 28, margin: "16px 0" },
                                                             children: SITE.desc,
                                                         },
                                                     },
