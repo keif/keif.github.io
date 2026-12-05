@@ -1,19 +1,18 @@
 services:
   app:
-    image: node:26-alpine
+    # Dockerfile "toolchain" stage: Node 26 with corepack and the pinned pnpm.
+    build:
+      context: .
+      target: toolchain
     ports:
       - 4321:4321
     working_dir: /app
     environment:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
       # Keep pnpm's store in the volume; otherwise pnpm creates /app/.pnpm-store
       # in the bind-mounted checkout.
       npm_config_store_dir: /app/node_modules/.pnpm-store
-    # corepack is no longer bundled with Node 25+; it then provides the pnpm
-    # version pinned in package.json "packageManager".
     command: >-
-      sh -c "npm install -g corepack@0.36.0 && corepack enable &&
-      pnpm install --frozen-lockfile &&
+      sh -c "pnpm install --frozen-lockfile --prefer-offline &&
       pnpm run dev --host 0.0.0.0"
     volumes:
       - ./:/app
