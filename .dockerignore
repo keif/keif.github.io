@@ -6,3 +6,14 @@ node_modules/
 
 # Ignore build output
 dist/
+
+# Keep local-only files and secrets out of the build context
+.env*
+.claude/
+.git/
+.gstack/
+.idea/
+.vscode/
+_archive/
+_notes/
+.pnpm-store/
