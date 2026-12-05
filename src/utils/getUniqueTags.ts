@@ -1,5 +1,5 @@
 import type { CollectionEntry } from "astro:content";
-import { slugifyStr } from "./slugify";
+import { slugifyTag } from "./slugify";
 import postFilter from "./postFilter";
 
 interface Tag {
@@ -15,7 +15,7 @@ const getUniqueTags = (posts: CollectionEntry<"blog">[]) => {
     for (const post of filteredPosts) {
         const seenInThisPost = new Set<string>();
         for (const rawTag of post.data.tags) {
-            const slug = slugifyStr(rawTag);
+            const slug = slugifyTag(rawTag);
             if (seenInThisPost.has(slug)) continue;
             seenInThisPost.add(slug);
             const existing = tagCounts.get(slug);
