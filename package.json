@@ -25,6 +25,7 @@
         "format:check": "prettier --check .",
         "format": "prettier --write .",
         "lint": "eslint .",
+        "test": "node --test \"src/**/*.test.mjs\"",
         "prepare": "husky",
         "new-post": "node scripts/new-post.js",
         "update-dates": "node scripts/update-post-dates.js",

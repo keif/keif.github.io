@@ -23,10 +23,6 @@ const legacyTagMap: Record<string, string> = {
     // Tags with slashes
     "CI/CD": "ci-cd",
 
-    // CamelCase/PascalCase tags
-    ContextAPI: "contextapi",
-    ReactJS: "reactjs",
-
     // Legacy tag that no longer exists (redirect to closest match)
     node: "node-js",
 };
