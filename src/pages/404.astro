@@ -4,9 +4,48 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import { SITE } from "@/config";
+import { getCollection } from "astro:content";
+import getUniqueTags from "@/utils/getUniqueTags";
+import postFilter from "@/utils/postFilter";
+import legacyTagMap from "@/utils/legacyTagMap";
+import { slugifyTag, tagKey } from "@/utils/slugify";
+
+// Loose tag key -> slug for every tag page that exists, keyed by the slug, each
+// spelling used in posts, and the legacy names, so the redirect below can only
+// land on a real page.
+const posts = await getCollection("blog");
+const slugs = new Set(getUniqueTags(posts).map(({ tag }) => tag));
+const spellings = [
+    ...[...slugs].map((slug) => [slug, slug]),
+    ...posts.filter(postFilter).flatMap((post) => post.data.tags.map((raw) => [raw, slugifyTag(raw)])),
+    ...Object.entries(legacyTagMap),
+];
+const tagSlugs = Object.fromEntries(
+    spellings.filter(([, slug]) => slugs.has(slug)).map(([name, slug]) => [tagKey(name), slug])
+);
 ---
 
 <Layout title={`404 Not Found | ${SITE.title}`}>
+  <!--
+    Tag URLs used to be case-sensitive and were linked with raw tag text
+    (/tags/DevOps/, /tags/Real-Time/). Only lowercase slugs are built now, so
+    send any /tags/<x>/ that matches a tag loosely to that tag's page. The key
+    expression mirrors tagKey in src/utils/slugify.ts.
+  -->
+  <script is:inline define:vars={{ tagSlugs }}>
+    (function () {
+      const m = location.pathname.match(/^\/tags\/([^/]+)\/?$/);
+      if (!m) return;
+      let name;
+      try {
+        name = decodeURIComponent(m[1]);
+      } catch {
+        return;
+      }
+      const slug = tagSlugs[name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "")];
+      if (slug && slug !== m[1]) location.replace("/tags/" + slug + "/");
+    })();
+  </script>
   <Header />
 
   <main

@@ -2,7 +2,7 @@
 import { SITE } from "@/config"
 import { getPath } from "@/utils/getPath"
 import { getReadingTimeFromMarkdown } from "@/utils/readingTime"
-import { slugifyStr } from "@/utils/slugify"
+import { slugifyStr, slugifyTag } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
 import dayjs from "dayjs"
 import timezone from "dayjs/plugin/timezone"
@@ -61,7 +61,7 @@ const headerProps = {
             tags.length > 0 && (
                 <div class="flex flex-wrap gap-2">
                     {tags.slice(0, 3).map((tag: string) => (
-                        <a href={`/tags/${tag}/`} class="tag-pill">
+                        <a href={`/tags/${slugifyTag(tag)}/`} class="tag-pill">
                             {tag}
                         </a>
                     ))}

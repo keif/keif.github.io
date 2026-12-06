@@ -11,46 +11,46 @@ import TagFilterRow from "@/components/TagFilterRow.astro";
 import getUniqueTags from "@/utils/getUniqueTags";
 import getPostsByTag from "@/utils/getPostsByTag";
 import { SITE } from "@/config";
-import sanitizeTag from "@/utils/sanitizeTag";
 import legacyTagMap from "@/utils/legacyTagMap";
+import { slugifyStr, slugifyTag } from "@/utils/slugify";
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
     const posts = await getCollection("blog");
-    const tags = getUniqueTags(posts);
+    // skip "archives" tag to avoid conflict with /archives page
+    const tags = getUniqueTags(posts).filter(({ tag }) => tag !== "archives");
 
-    return tags.flatMap(({ tag: rawTag, tagName }) => {
-        // skip "archives" tag to avoid conflict with /archives page
-        if (rawTag.toLowerCase() === "archives") return [];
+    // Every emitted /tags/<x>/ path, lowercased. Redirects that collide with an
+    // existing path case-insensitively are skipped: on a case-insensitive
+    // filesystem (macOS) they would overwrite the page, and on Linux they'd be
+    // a second directory for the same tag.
+    const taken = new Set(tags.map(({ tag }) => tag));
+    const redirect = (from: string, to: string) => {
+        const key = from.toLowerCase();
+        if (taken.has(key)) return [];
+        taken.add(key);
+        return [{ params: { tag: from }, props: { redirectTo: `/tags/${to}/` } }];
+    };
 
-        const tagPosts = getPostsByTag(posts, rawTag);
+    return tags.flatMap(({ tag, tagName }) => {
+        const tagPosts = getPostsByTag(posts, tag);
 
-        // canonical sanitized slug
-        const safeTag = sanitizeTag(rawTag);
-
-        // canonical pages
         const canonicalPages = paginate(tagPosts, {
-            params: { tag: safeTag },
+            params: { tag },
             props: { tagName },
             pageSize: SITE.postPerPage,
         });
 
-        // alias page (only generate if rawTag !== safeTag)
-        const aliasPages = rawTag !== safeTag ? [
-            {
-                params: { tag: rawTag },
-                props: { redirectTo: `/tags/${safeTag}/` },
-            },
-        ] : [];
+        // Slugs from before tags were lowercased (e.g. "DevOps" -> "dev-ops")
+        const oldSlugAliases = tagPosts
+            .flatMap((post) => post.data.tags)
+            .filter((raw) => slugifyTag(raw) === tag)
+            .flatMap((raw) => redirect(slugifyStr(raw), tag));
 
-        // legacy aliases for old tags redirecting to new sanitized tags
         const legacyAliases = Object.entries(legacyTagMap)
-            .filter(([, newTag]) => newTag === safeTag)
-            .map(([oldTag]) => ({
-                params: { tag: oldTag },
-                props: { redirectTo: `/tags/${safeTag}/` },
-            }));
+            .filter(([, target]) => target === tag)
+            .flatMap(([oldTag]) => redirect(oldTag, tag));
 
-        return [...canonicalPages, ...aliasPages, ...legacyAliases];
+        return [...canonicalPages, ...oldSlugAliases, ...legacyAliases];
     });
 }
 
