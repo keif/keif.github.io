@@ -2,6 +2,7 @@
 import { SITE } from "@/config"
 import "@/styles/global.css"
 import { PUBLIC_GOOGLE_SITE_VERIFICATION } from "astro:env/client"
+import { Font } from "astro:assets"
 import { ClientRouter } from "astro:transitions"
 
 export interface Props {
@@ -100,6 +101,9 @@ const structuredData = {
                 <meta name="google-site-verification" content={PUBLIC_GOOGLE_SITE_VERIFICATION} />
             )
         }
+
+        <Font cssVariable="--font-schibsted" preload={[{ style: "normal", subset: "latin" }]} />
+        <Font cssVariable="--font-jetbrains" />
 
         <ClientRouter />
 

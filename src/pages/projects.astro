@@ -3,16 +3,14 @@ import { getCollection } from "astro:content"
 import Layout from "@/layouts/Layout.astro"
 import Header from "@/components/Header.astro"
 import Footer from "@/components/Footer.astro"
+import LeadProject from "@/components/LeadProject.astro"
 import ProjectCard from "@/components/ProjectCard.astro"
-import Hr from "@/components/Hr.astro"
+import sortProjects from "@/utils/sortProjects"
 
 const allProjects = await getCollection("projects")
 const allBlogPosts = await getCollection("blog")
 
-// Filter out drafts and sort by launch date (newest first)
-const projects = allProjects
-  .filter(({ data }) => !data.draft)
-  .sort((a, b) => b.data.launchDate.valueOf() - a.data.launchDate.valueOf())
+const projects = sortProjects(allProjects)
 
 // Map projects to include their related blog posts (excluding drafts)
 const projectsWithRelatedPosts = projects.map(project => {
@@ -24,6 +22,7 @@ const projectsWithRelatedPosts = projects.map(project => {
     : []
   return { ...project, relatedPosts }
 })
+const [lead, ...rest] = projectsWithRelatedPosts
 ---
 
 <Layout
@@ -31,22 +30,21 @@ const projectsWithRelatedPosts = projects.map(project => {
   description="A collection of side projects, tools, and experiments — things I build to learn, to fix frustrations, or just for fun."
 >
   <Header activeNav="projects" />
-  <main id="main-content" class="mx-auto max-w-screen-xl px-4 md:px-8">
+  <main id="main-content" class="w-full">
     <section class="pt-12 pb-8">
-      <h1 class="text-4xl font-bold sm:text-5xl prose-headings mb-4">Projects</h1>
+      <h1 class="text-4xl font-bold sm:text-5xl mb-4">Projects</h1>
       <p class="text-lg text-muted-foreground max-w-3xl leading-relaxed">
         A collection of side projects, tools, and experiments — things I build to learn, to fix
         frustrations, or just for fun.
       </p>
     </section>
 
-    <Hr />
-
     {
-      projectsWithRelatedPosts.length > 0 ? (
-        <section class="pt-12 pb-16">
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projectsWithRelatedPosts.map((project) => (
+      lead ? (
+        <section class="pt-4 pb-16">
+          <LeadProject {...lead} headingLevel="h2" />
+          <div class="mt-12 grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {rest.map((project) => (
               <ProjectCard {...project} />
             ))}
           </div>

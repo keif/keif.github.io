@@ -1,62 +1,93 @@
 ---
+import { Image } from "astro:assets"
 import { getCollection } from "astro:content"
 import Layout from "@/layouts/Layout.astro"
 import Header from "@/components/Header.astro"
 import Footer from "@/components/Footer.astro"
-import LinkButton from "@/components/LinkButton.astro"
 import Card from "@/components/Card.astro"
-import Hr from "@/components/Hr.astro"
+import LeadProject from "@/components/LeadProject.astro"
 import getSortedPosts from "@/utils/getSortedPosts"
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg"
+import { getPath } from "@/utils/getPath"
+import sortProjects from "@/utils/sortProjects"
 import { SITE } from "@/config"
 import { getFeaturedPosts } from "@/utils/getFeaturedPosts"
+import headshot from "../../public/assets/img/keith-baker-headshot.png"
 
-const posts = await getCollection("blog")
-
-const sortedPosts = getSortedPosts(posts)
 const featuredPosts = await getFeaturedPosts()
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured)
+const recentPosts = getSortedPosts(await getCollection("blog"))
+    .filter(({ data }) => !data.featured)
+    .slice(0, SITE.postPerIndex)
+const [leadProject] = sortProjects(await getCollection("projects"))
+
+const sectionLink = "underline underline-offset-4 hover:text-accent-strong"
 ---
 
 <Layout>
     <Header />
     <main id="main-content" data-layout="index">
-        {
-            featuredPosts.length > 0 && (
-                <>
-                    <section id="featured" class="pt-12 pb-8">
-                        <h2 class="text-2xl font-semibold tracking-wide prose-headings mb-6">Featured</h2>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            {featuredPosts.map((data) => (
-                                <Card variant="h3" {...data} />
-                            ))}
-                        </div>
-                    </section>
-                    {recentPosts.length > 0 && <Hr />}
-                </>
-            )
-        }
+        <section class="grid items-center gap-8 py-10 md:grid-cols-[3fr_2fr] md:gap-10 md:py-16">
+            <div>
+                <h1 class="text-4xl font-bold sm:text-5xl lg:text-6xl">Hi, I'm Keith Baker.</h1>
+                <p class="mt-5 max-w-[46ch] text-lg leading-relaxed text-muted-foreground sm:text-xl">
+                    Software engineer by day, on pharmacy payments and healthcare systems. By night: side projects,
+                    scripts, systems, and snacks.
+                </p>
+                <a href="/about" class="btn btn-accent mt-7 px-6 py-3 text-base">More about me</a>
+            </div>
+            <Image
+                src={headshot}
+                alt="Painted portrait of Keith Baker"
+                width={640}
+                priority
+                style="object-position: 50% 10%"
+                class="aspect-[4/3] w-full rounded-xl md:aspect-square"
+            />
+        </section>
 
         {
-            recentPosts.length > 0 && (
-                <section id="recent-posts" class="pt-12 pb-8">
-                    <h2 class="text-2xl font-semibold tracking-wide prose-headings mb-6">Recent Posts</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {recentPosts.map((data, index) => index < SITE.postPerIndex && <Card variant="h3" {...data} />)}
+            leadProject && (
+                <section id="projects" class="py-10 md:py-14">
+                    <div class="mb-6 flex items-baseline justify-between gap-4">
+                        <h2 class="text-2xl font-bold">Projects</h2>
+                        <a href="/projects" class={sectionLink}>
+                            All projects
+                        </a>
                     </div>
+                    <LeadProject {...leadProject} headingLevel="h3" />
                 </section>
             )
         }
 
-        <div class="my-12 text-center">
-            <LinkButton
-                href="/posts/"
-                class="inline-flex items-center justify-center rounded-lg bg-accent text-black hover:bg-accent-dark px-6 py-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent shadow-sm border border-accent-dark/20"
-            >
-                More Posts
-                <IconArrowRight class="inline-block ml-2 size-4 rtl:-rotate-180" />
-            </LinkButton>
-        </div>
+        <section class="grid gap-14 py-10 md:py-14 lg:grid-cols-[2fr_1fr] lg:gap-16">
+            <div id="recent-posts">
+                <div class="mb-6 flex items-baseline justify-between gap-4">
+                    <h2 class="text-2xl font-bold">Recent posts</h2>
+                    <a href="/posts/" class={sectionLink}>All posts</a>
+                </div>
+                <div class="space-y-8">
+                    {recentPosts.map((post) => <Card variant="h3" compact {...post} />)}
+                </div>
+            </div>
+            {
+                featuredPosts.length > 0 && (
+                    <div id="featured" class="self-start rounded-xl bg-muted p-6">
+                        <h2 class="mb-5 text-2xl font-bold">Featured</h2>
+                        <ul class="space-y-4">
+                            {featuredPosts.map(({ id, filePath, data }) => (
+                                <li>
+                                    <a
+                                        href={getPath(id, filePath)}
+                                        class="leading-snug font-medium transition-colors hover:text-accent-strong"
+                                    >
+                                        {data.title}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )
+            }
+        </section>
     </main>
     <Footer />
 </Layout>

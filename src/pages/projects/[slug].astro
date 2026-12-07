@@ -60,7 +60,7 @@ const layoutProps = {
         <div class="mb-6">
             <h1
                 transition:name={slugifyStr(title)}
-                class="inline-block text-2xl font-bold text-accent sm:text-3xl"
+                class="inline-block text-3xl font-bold sm:text-4xl"
             >
                 {title}
             </h1>
@@ -124,7 +124,7 @@ const layoutProps = {
 
         <article
             id="article"
-            class="app-prose mx-auto max-w-app prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            class="app-prose max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
         >
             <Content />
         </article>
@@ -150,7 +150,7 @@ const layoutProps = {
                         <li>
                             <a
                                 href={`/posts/${post.data.slug || post.id.split('/').pop()?.replace(/\.mdx?$/, '')}`}
-                                class="text-foreground hover:text-accent transition-colors inline-flex items-center gap-2"
+                                class="text-foreground hover:text-accent-strong transition-colors inline-flex items-center gap-2"
                             >
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"

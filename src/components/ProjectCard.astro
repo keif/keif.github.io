@@ -22,7 +22,7 @@ const statusColors = {
 <article class="card card-hover group">
   <a
     href={`/projects/${data.slug || slugifyStr(title)}`}
-    class="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    class="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
   >
     {
       image && (
@@ -30,7 +30,10 @@ const statusColors = {
           <img
             src={image}
             alt={`${title} screenshot`}
-            class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            width="1280"
+            height="800"
+            loading="lazy"
+            class="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
           />
         </div>
       )
@@ -40,7 +43,7 @@ const statusColors = {
       <div class="flex items-start justify-between gap-3 mb-3">
         <h3
           style={{ viewTransitionName: slugifyStr(title) }}
-          class="text-xl font-semibold text-foreground hover:text-accent transition-colors prose-headings group-hover:text-accent"
+          class="text-xl font-semibold text-foreground hover:text-accent-strong transition-colors group-hover:text-accent-strong"
         >
           {title}
         </h3>
@@ -73,7 +76,7 @@ const statusColors = {
         )
       }
 
-      <div class="mt-4 flex items-center text-accent text-sm font-medium">
+      <div class="mt-4 flex items-center text-accent-strong text-sm font-medium">
         View details
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -100,7 +103,7 @@ const statusColors = {
             <li>
               <a
                 href={`/posts/${post.data.slug || post.id.split('/').pop()?.replace(/\.mdx?$/, '')}`}
-                class="text-sm text-foreground hover:text-accent transition-colors inline-flex items-center gap-1"
+                class="text-sm text-foreground hover:text-accent-strong transition-colors inline-flex items-center gap-1"
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"

@@ -42,7 +42,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
   <Header activeNav="meetups" />
   <main id="main-content" class="mx-auto max-w-screen-xl px-4 md:px-8">
     <section class="pt-12 pb-8">
-      <h1 class="text-4xl font-bold sm:text-5xl prose-headings mb-4">Tech Meetups</h1>
+      <h1 class="text-4xl font-bold sm:text-5xl mb-4">Tech Meetups</h1>
       <p class="text-lg text-muted-foreground max-w-3xl leading-relaxed mb-6">
         A curated collection of tech meetups across Ohio. These communities bring together
         developers, designers, and tech enthusiasts for learning, collaboration, and networking.
@@ -59,7 +59,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
               href="https://sadukie.com/2026/01/19/cleveland-tech-is-not-dead.html"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-accent hover:underline"
+              class="text-accent-strong hover:underline"
             >
               Sadie Rae's Cleveland Tech Communities Guide
             </a>
@@ -69,7 +69,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
               href="https://kylfrost.com/columbus-meetups/"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-accent hover:underline"
+              class="text-accent-strong hover:underline"
             >
               Kyle Frost's Columbus Meetups Directory
             </a>
@@ -114,7 +114,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
                 </label>
                 <select
                   id="location-filter"
-                  class="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                  class="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-accent-strong focus:border-transparent"
                 >
                   <option value="">All Locations</option>
                   {uniqueLocations.map((location) => (
@@ -128,7 +128,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
                 </label>
                 <select
                   id="tag-filter"
-                  class="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent"
+                  class="w-full px-4 py-2 bg-background border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-accent-strong focus:border-transparent"
                 >
                   <option value="">All Topics</option>
                   {uniqueTags.map((tag) => (
@@ -143,7 +143,7 @@ const uniqueTags = Array.from(new Set(allTags)).sort()
               </p>
               <button
                 id="clear-filters"
-                class="text-sm text-accent hover:underline focus:outline-none focus:ring-2 focus:ring-accent rounded px-2 py-1"
+                class="text-sm text-accent-strong hover:underline focus:outline-none focus:ring-2 focus:ring-accent-strong rounded px-2 py-1"
               >
                 Clear filters
               </button>

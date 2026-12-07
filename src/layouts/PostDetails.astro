@@ -96,7 +96,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
         class:list={["mx-auto w-full max-w-app px-4 pb-12", { "mt-8": !SITE.showBackButton }]}
         data-pagefind-body
     >
-        <h1 transition:name={slugifyStr(title)} class="inline-block text-2xl font-bold text-accent sm:text-3xl">
+        <h1 transition:name={slugifyStr(title)} class="inline-block text-3xl font-bold sm:text-4xl">
             {title}
         </h1>
         <div class="my-2 flex items-center gap-2">
@@ -108,7 +108,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
         </div>
         <article
             id="article"
-            class="app-prose mx-auto mt-8 max-w-app prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            class="app-prose mt-8 max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
         >
             <Content />
         </article>
@@ -116,7 +116,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
         <hr class="my-8 border-dashed" />
 
         {isModified && (
-          <p class="text-xs text-muted-foreground mb-4 italic opacity-70">
+          <p class="text-xs text-muted-foreground mb-4 italic">
             Originally published {originalPubDate}
           </p>
         )}
@@ -141,7 +141,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
                         <IconChevronLeft class="inline-block flex-none rtl:rotate-180" />
                         <div>
                             <span>Previous Post</span>
-                            <div class="text-sm text-accent/85">{prevPost.title}</div>
+                            <div class="text-sm text-accent-strong">{prevPost.title}</div>
                         </div>
                     </a>
                 )
@@ -154,7 +154,7 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
                     >
                         <div>
                             <span>Next Post</span>
-                            <div class="text-sm text-accent/85">{nextPost.title}</div>
+                            <div class="text-sm text-accent-strong">{nextPost.title}</div>
                         </div>
                         <IconChevronRight class="inline-block flex-none rtl:rotate-180" />
                     </a>

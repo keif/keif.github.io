@@ -47,7 +47,7 @@ const originalPubDate = dayjs(pubDatetime).tz(SITE.timezone).format("MMM D, YYYY
         class:list={["mx-auto w-full max-w-app px-4 pb-12", { "mt-8": !SITE.showBackButton }]}
         data-pagefind-body
     >
-        <h1 transition:name={slugifyStr(title)} class="inline-block text-2xl font-bold text-accent sm:text-3xl">
+        <h1 transition:name={slugifyStr(title)} class="inline-block text-3xl font-bold sm:text-4xl">
             {title}
         </h1>
         <div class="my-2 flex items-center gap-2">
@@ -55,7 +55,7 @@ const originalPubDate = dayjs(pubDatetime).tz(SITE.timezone).format("MMM D, YYYY
         </div>
         <article
             id="article"
-            class="app-prose mx-auto mt-8 max-w-app prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            class="app-prose mt-8 max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
         >
             <Content />
         </article>
@@ -63,7 +63,7 @@ const originalPubDate = dayjs(pubDatetime).tz(SITE.timezone).format("MMM D, YYYY
         <hr class="my-8 border-dashed" />
 
         {isModified && (
-          <p class="text-xs text-muted-foreground mb-4 italic opacity-70">
+          <p class="text-xs text-muted-foreground mb-4 italic">
             Originally published {originalPubDate}
           </p>
         )}

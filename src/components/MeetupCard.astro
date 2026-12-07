@@ -19,7 +19,7 @@ const statusLabel = active ? "Active" : "On Hiatus"
     <div class="flex items-start justify-between gap-3 mb-3">
       <h3
         style={{ viewTransitionName: slugifyStr(title) }}
-        class="text-xl font-semibold text-foreground transition-colors prose-headings"
+        class="text-xl font-semibold text-foreground transition-colors"
       >
         {title}
       </h3>
@@ -85,7 +85,7 @@ const statusLabel = active ? "Active" : "On Hiatus"
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center text-accent text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded"
+          class="inline-flex items-center text-accent-strong text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong rounded"
         >
           Visit meetup page
           <svg
