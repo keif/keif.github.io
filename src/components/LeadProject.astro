@@ -1,14 +1,18 @@
 ---
+import ProjectStatus from "@/components/ProjectStatus.astro"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
+import dayjs from "dayjs"
 
 export interface Props extends CollectionEntry<"projects"> {
     headingLevel?: "h2" | "h3"
+    /** Set when the project sits below the fold. */
+    lazy?: boolean
     relatedPosts?: CollectionEntry<"blog">[]
 }
 
-const { data, headingLevel: Heading = "h2", relatedPosts = [] } = Astro.props
-const { title, description, image } = data
+const { data, headingLevel: Heading = "h2", lazy = false, relatedPosts = [] } = Astro.props
+const { title, description, image, tags = [], launchDate, status } = data
 const href = `/projects/${data.slug || slugifyStr(title)}`
 ---
 
@@ -16,7 +20,14 @@ const href = `/projects/${data.slug || slugifyStr(title)}`
     {
         image && (
             <a href={href} tabindex="-1" aria-hidden="true" class="block overflow-hidden rounded-xl border border-border">
-                <img src={image} alt="" width="1280" height="800" class="w-full" />
+                <img
+                    src={image}
+                    alt=""
+                    width="1280"
+                    height="800"
+                    loading={lazy ? "lazy" : "eager"}
+                    class="w-full"
+                />
             </a>
         )
     }
@@ -27,7 +38,20 @@ const href = `/projects/${data.slug || slugifyStr(title)}`
         >
             <a href={href} class="transition-colors hover:text-accent-strong">{title}</a>
         </Heading>
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <ProjectStatus status={status} />
+            <time datetime={launchDate.toISOString()}>Launched {dayjs(launchDate).format("MMM YYYY")}</time>
+        </div>
         <p class="mt-4 max-w-reading leading-relaxed text-muted-foreground">{description}</p>
+        {
+            tags.length > 0 && (
+                <div class="mt-4 flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                        <span class="tag-pill">{tag}</span>
+                    ))}
+                </div>
+            )
+        }
         <a href={href} class="btn btn-accent mt-6">View project</a>
         {
             relatedPosts.length > 0 && (

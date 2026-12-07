@@ -1,4 +1,5 @@
 ---
+import ProjectStatus from "@/components/ProjectStatus.astro"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
 import dayjs from "dayjs"
@@ -11,12 +12,6 @@ const { data, relatedPosts = [] } = Astro.props
 const { title, description, image, tags = [], launchDate, status } = data
 
 const formattedDate = dayjs(launchDate).format("MMM YYYY")
-
-const statusColors = {
-  launched: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
-  beta: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
-  archived: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400",
-}
 ---
 
 <article class="card card-hover group">
@@ -47,17 +42,7 @@ const statusColors = {
         >
           {title}
         </h3>
-        {status && status.length > 0 && (
-          <div class="flex gap-2">
-            {status.map((s) => (
-              <span
-                class={`text-xs font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${statusColors[s]}`}
-              >
-                {s}
-              </span>
-            ))}
-          </div>
-        )}
+        <ProjectStatus status={status} />
       </div>
 
       <div class="mb-3 text-sm text-muted-foreground">

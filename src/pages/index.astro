@@ -14,8 +14,9 @@ import { getFeaturedPosts } from "@/utils/getFeaturedPosts"
 import headshot from "../../public/assets/img/keith-baker-headshot.png"
 
 const featuredPosts = await getFeaturedPosts()
+const featuredIds = new Set(featuredPosts.map(({ id }) => id))
 const recentPosts = getSortedPosts(await getCollection("blog"))
-    .filter(({ data }) => !data.featured)
+    .filter(({ id }) => !featuredIds.has(id))
     .slice(0, SITE.postPerIndex)
 const [leadProject] = sortProjects(await getCollection("projects"))
 
@@ -53,7 +54,7 @@ const sectionLink = "underline underline-offset-4 hover:text-accent-strong"
                             All projects
                         </a>
                     </div>
-                    <LeadProject {...leadProject} headingLevel="h3" />
+                    <LeadProject {...leadProject} headingLevel="h3" lazy />
                 </section>
             )
         }
