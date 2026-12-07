@@ -46,6 +46,8 @@ const projects = defineCollection({
             launchDate: z.date(),
             status: z.array(z.enum(["launched", "archived", "beta"])).default(["beta"]),
             draft: z.boolean().optional(),
+            // Shown large on the homepage and at the top of /projects
+            featured: z.boolean().optional(),
             relatedPosts: z.array(z.string()).optional(),
         }),
 });

@@ -5,6 +5,7 @@ import Header from "@/components/Header.astro"
 import Footer from "@/components/Footer.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
+import ProjectStatus from "@/components/ProjectStatus.astro"
 import { slugifyStr } from "@/utils/slugify"
 import { SITE } from "@/config"
 import dayjs from "dayjs"
@@ -37,12 +38,6 @@ const { Content } = await render(project)
 
 const formattedDate = dayjs(launchDate).format("MMMM YYYY")
 
-const statusColors = {
-    launched: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
-    beta: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
-    archived: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400",
-}
-
 const layoutProps = {
     title: `${title} | Projects | ${SITE.title}`,
     description,
@@ -60,23 +55,13 @@ const layoutProps = {
         <div class="mb-6">
             <h1
                 transition:name={slugifyStr(title)}
-                class="inline-block text-2xl font-bold text-accent sm:text-3xl"
+                class="inline-block text-3xl font-bold sm:text-4xl"
             >
                 {title}
             </h1>
 
             <div class="mt-3 flex flex-wrap items-center gap-3">
-                {status && status.length > 0 && (
-                    <div class="flex gap-2">
-                        {status.map((s) => (
-                            <span
-                                class={`text-xs font-medium px-2.5 py-1 rounded-full ${statusColors[s]}`}
-                            >
-                                {s}
-                            </span>
-                        ))}
-                    </div>
-                )}
+                <ProjectStatus status={status} />
                 <span class="text-sm text-muted-foreground">
                     Launched {formattedDate}
                 </span>
@@ -124,7 +109,7 @@ const layoutProps = {
 
         <article
             id="article"
-            class="app-prose mx-auto max-w-app prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            class="app-prose max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
         >
             <Content />
         </article>
@@ -150,7 +135,7 @@ const layoutProps = {
                         <li>
                             <a
                                 href={`/posts/${post.data.slug || post.id.split('/').pop()?.replace(/\.mdx?$/, '')}`}
-                                class="text-foreground hover:text-accent transition-colors inline-flex items-center gap-2"
+                                class="text-foreground hover:text-accent-strong transition-colors inline-flex items-center gap-2"
                             >
                                 <svg
                                     xmlns="http://www.w3.org/2000/svg"

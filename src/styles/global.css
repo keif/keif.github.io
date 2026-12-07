@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap");
 @import "tailwindcss";
 @import "./typography.css";
 
@@ -10,9 +9,12 @@ html[data-theme="light"] {
     --foreground: #2a2a2a;
     --accent: #ffd78d;
     --accent-dark: #e6c17a;
+    /* Amber for text, icons and focus rings; --accent is only readable as a fill */
+    --accent-strong: #855400;
     --accent-light: #fff8e1;
     --accent-foreground: #2a2a2a;
     --muted: #f5f5f5;
+    --muted-foreground: #5c5c5c;
     --border: #e5e5e5;
     --card-background: #ffffff;
     --shadow: rgba(0, 0, 0, 0.05);
@@ -24,9 +26,11 @@ html[data-theme="dark"] {
     --foreground: #e5e5e5;
     --accent: #ffd78d;
     --accent-dark: #e6c17a;
+    --accent-strong: #ffd78d;
     --accent-light: #332c1f;
     --accent-foreground: #2a2a2a;
     --muted: #2a2a2a;
+    --muted-foreground: #ababab;
     --border: #404040;
     --card-background: #242424;
     --shadow: rgba(0, 0, 0, 0.2);
@@ -34,32 +38,26 @@ html[data-theme="dark"] {
 }
 
 @theme inline {
+    --font-sans: var(--font-schibsted);
+    --font-mono: var(--font-jetbrains);
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-accent: var(--accent);
     --color-accent-dark: var(--accent-dark);
+    --color-accent-strong: var(--accent-strong);
     --color-accent-light: var(--accent-light);
     --color-accent-foreground: var(--accent-foreground);
     --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
     --color-border: var(--border);
     --color-card-background: var(--card-background);
     --color-shadow: var(--shadow);
     --color-shadow-hover: var(--shadow-hover);
 }
 
-@layer utilities {
-    .text-muted-foreground {
-        color: rgba(107, 114, 128, 1);
-    }
-
-    .dark .text-muted-foreground {
-        color: rgba(156, 163, 175, 1);
-    }
-}
-
 @layer base {
     * {
-        @apply border-border outline-accent/75;
+        @apply border-border outline-accent-strong;
         scrollbar-width: auto;
         scrollbar-color: var(--color-muted) transparent;
     }
@@ -68,12 +66,7 @@ html[data-theme="dark"] {
     }
     body {
         @apply flex min-h-svh flex-col bg-background text-foreground selection:bg-accent/30 selection:text-foreground;
-        font-family:
-            "Inter",
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            sans-serif;
+        font-family: var(--font-schibsted);
         line-height: 1.6;
     }
 
@@ -83,20 +76,20 @@ html[data-theme="dark"] {
     h4,
     h5,
     h6 {
-        font-family: "Crimson Text", Georgia, serif;
-        font-weight: 600;
+        font-weight: 700;
+        letter-spacing: -0.015em;
         line-height: 1.2;
+        text-wrap: balance;
     }
 
     code,
     pre,
     .font-mono {
-        font-family:
-            "JetBrains Mono", "SF Mono", Monaco, "Cascadia Code", "Roboto Mono", Consolas, "Courier New", monospace;
+        font-family: var(--font-jetbrains);
     }
     a,
     button {
-        @apply outline-offset-1 outline-accent focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
+        @apply outline-offset-1 outline-accent-strong focus-visible:no-underline focus-visible:outline-2 focus-visible:outline-dashed;
     }
     button:not(:disabled),
     [role="button"]:not(:disabled) {
@@ -112,6 +105,11 @@ html[data-theme="dark"] {
     @apply max-w-7xl;
 }
 
+/* Comfortable line length for prose */
+@utility max-w-reading {
+    max-width: 70ch;
+}
+
 .active-nav {
     @apply underline decoration-wavy decoration-2 underline-offset-4;
 }
@@ -124,24 +122,34 @@ html[data-theme="dark"] {
     @apply hover:transform hover:-translate-y-1;
 }
 
-.prose-headings {
-    font-family: "Crimson Text", Georgia, serif;
-}
-
 @utility btn {
     @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2;
 }
 
 @utility btn-accent {
-    @apply bg-accent text-accent-foreground hover:bg-accent-dark focus-visible:outline-accent;
+    @apply bg-accent text-accent-foreground hover:bg-accent-dark focus-visible:outline-accent-strong;
 }
 
 .tag-pill {
-    @apply inline-flex items-center rounded-full bg-accent-light px-3 py-1 text-xs font-medium text-accent-dark border border-accent/20 hover:bg-accent/10 transition-colors;
+    @apply inline-flex items-center rounded-full bg-accent-light px-3 py-1 text-xs font-medium text-accent-strong border border-accent/20 hover:bg-accent/10 transition-colors;
 }
 
 /* Source: https://piccalil.li/blog/a-more-modern-css-reset/ */
 /* Anything that has been anchored to should have extra scroll margin */
 :target {
     scroll-margin-block: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

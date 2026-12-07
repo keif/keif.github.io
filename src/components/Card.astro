@@ -13,9 +13,11 @@ dayjs.extend(timezone)
 
 export interface Props extends CollectionEntry<"blog"> {
     variant?: "h2" | "h3"
+    /** Plain list row instead of a boxed card */
+    compact?: boolean
 }
 
-const { variant = "h2", data, id, filePath, body } = Astro.props
+const { variant = "h2", compact = false, data, id, filePath, body } = Astro.props
 
 const { title, description, pubDatetime, modDatetime, timezone: postTimezone, tags = [] } = data
 const readingTime = getReadingTimeFromMarkdown(body || "")
@@ -28,45 +30,59 @@ const originalPubDate = dayjs(pubDatetime).tz(postTimezone || SITE.timezone).for
 
 const headerProps = {
     style: { viewTransitionName: slugifyStr(title) },
-    class: "text-xl font-semibold text-foreground hover:text-accent transition-colors prose-headings group-hover:text-accent",
+    class: "text-xl font-semibold text-foreground hover:text-accent-strong transition-colors group-hover:text-accent-strong",
 }
 ---
 
-<article class="card card-hover group mb-3">
-    <div class="p-6">
-        <a
-            href={getPath(id, filePath)}
-            class="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-            {variant === "h2" ? <h2 {...headerProps}>{title}</h2> : <h3 {...headerProps}>{title}</h3>}
-        </a>
+{
+    compact ? (
+        <article class="group grid gap-x-8 gap-y-1 sm:grid-cols-[8rem_1fr]">
+            <time class="text-sm leading-7 text-muted-foreground" datetime={datetime.toISOString()}>{formattedDate}</time>
+            <div>
+                <a href={getPath(id, filePath)} class="block">
+                    {variant === "h2" ? <h2 {...headerProps}>{title}</h2> : <h3 {...headerProps}>{title}</h3>}
+                </a>
+                <p class="mt-1 line-clamp-3 max-w-reading leading-relaxed text-muted-foreground">{description}</p>
+            </div>
+        </article>
+    ) : (
+        <article class="card card-hover group mb-3">
+            <div class="p-6">
+                <a
+                    href={getPath(id, filePath)}
+                    class="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
+                >
+                    {variant === "h2" ? <h2 {...headerProps}>{title}</h2> : <h3 {...headerProps}>{title}</h3>}
+                </a>
 
-        <div class="mt-2 mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <time datetime={datetime.toISOString()}>
-                {`${isModified ? "Updated" : "Published"} ${formattedDate}`}
-            </time>
-            <span class="opacity-60">•</span>
-            <span>{readingTime}</span>
-        </div>
-
-        <p class="text-muted-foreground mb-2 leading-relaxed">{description}</p>
-        {isModified && (
-            <p class="text-xs text-muted-foreground mb-4 italic opacity-70">
-                Originally published {originalPubDate}
-            </p>
-        )}
-
-        {
-            tags.length > 0 && (
-                <div class="flex flex-wrap gap-2">
-                    {tags.slice(0, 3).map((tag: string) => (
-                        <a href={`/tags/${slugifyTag(tag)}/`} class="tag-pill">
-                            {tag}
-                        </a>
-                    ))}
-                    {tags.length > 3 && <span class="text-xs text-muted-foreground">+{tags.length - 3} more</span>}
+                <div class="mt-2 mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+                    <time datetime={datetime.toISOString()}>
+                        {`${isModified ? "Updated" : "Published"} ${formattedDate}`}
+                    </time>
+                    <span class="opacity-60">•</span>
+                    <span>{readingTime}</span>
                 </div>
-            )
-        }
-    </div>
-</article>
+
+                <p class="text-muted-foreground mb-2 leading-relaxed">{description}</p>
+                {isModified && (
+                    <p class="text-xs text-muted-foreground mb-4 italic">
+                        Originally published {originalPubDate}
+                    </p>
+                )}
+
+                {
+                    tags.length > 0 && (
+                        <div class="flex flex-wrap gap-2">
+                            {tags.slice(0, 3).map((tag: string) => (
+                                <a href={`/tags/${slugifyTag(tag)}/`} class="tag-pill">
+                                    {tag}
+                                </a>
+                            ))}
+                            {tags.length > 3 && <span class="text-xs text-muted-foreground">+{tags.length - 3} more</span>}
+                        </div>
+                    )
+                }
+            </div>
+        </article>
+    )
+}

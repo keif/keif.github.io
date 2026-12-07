@@ -1,5 +1,4 @@
 ---
-import Hr from "./Hr.astro";
 import IconX from "@/assets/icons/IconX.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
@@ -7,7 +6,6 @@ import IconArchive from "@/assets/icons/IconArchive.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
 import LinkButton from "./LinkButton.astro";
-import Socials from "./Socials.astro";
 import RotatingSiteTitle from "./RotatingSiteTitle.astro";
 import { SITE } from "@/config";
 
@@ -29,7 +27,7 @@ const isActive = (path: string) => {
   <a
     id="skip-to-content"
     href="#main-content"
-    class="absolute start-16 -top-full z-50 bg-background px-3 py-2 text-accent backdrop-blur-lg transition-all focus:top-4"
+    class="absolute start-16 -top-full z-50 bg-background px-3 py-2 text-accent-strong backdrop-blur-lg transition-all focus:top-4"
   >
     Skip to content
   </a>
@@ -65,7 +63,7 @@ const isActive = (path: string) => {
           id="menu-items"
           class:list={[
             "mt-4 grid w-48 grid-cols-2 place-content-center gap-2",
-            "[&>li>a]:block [&>li>a]:px-4 [&>li>a]:py-3 [&>li>a]:text-center [&>li>a]:font-medium [&>li>a]:hover:text-accent sm:[&>li>a]:px-3 sm:[&>li>a]:py-2",
+            "[&>li>a]:block [&>li>a]:px-4 [&>li>a]:py-3 [&>li>a]:text-center [&>li>a]:font-medium [&>li>a]:hover:text-accent-strong sm:[&>li>a]:px-3 sm:[&>li>a]:py-2",
             "hidden",
             "sm:mt-0 sm:flex sm:w-auto sm:gap-x-6 sm:gap-y-0 sm:items-center",
           ]}
@@ -103,7 +101,7 @@ const isActive = (path: string) => {
                   class:list={[
                     "focus-outline flex justify-center p-3 sm:p-1",
                     {
-                      "active-nav [&>svg]:stroke-accent": isActive("/archives"),
+                      "active-nav [&>svg]:stroke-accent-strong": isActive("/archives"),
                     },
                   ]}
                   ariaLabel="archives"
@@ -117,13 +115,12 @@ const isActive = (path: string) => {
           }
           <li class="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start">
             <div class="flex items-center gap-2 sm:gap-1">
-              <Socials />
-              <div class="flex items-center gap-1 ml-2 sm:ml-1">
+              <div class="flex items-center gap-1">
                 <LinkButton
                   href="/search"
                   class:list={[
-                    "focus-outline flex p-2 sm:p-1",
-                    { "[&>svg]:stroke-accent": isActive("/search") },
+                    "focus-outline flex! size-10 items-center justify-center sm:size-8",
+                    { "[&>svg]:stroke-accent-strong": isActive("/search") },
                   ]}
                   ariaLabel="search"
                   title="Search"
@@ -135,7 +132,7 @@ const isActive = (path: string) => {
                   SITE.lightAndDarkMode && (
                     <button
                       id="theme-btn"
-                      class="focus-outline relative p-2 sm:p-1 hover:[&>svg]:stroke-accent"
+                      class="focus-outline relative size-10 sm:size-8 hover:[&>svg]:stroke-accent-strong"
                       title="Toggles light & dark"
                       aria-label="auto"
                       aria-live="polite"
@@ -152,7 +149,6 @@ const isActive = (path: string) => {
       </nav>
     </div>
   </div>
-  <Hr />
 </header>
 
 <script>

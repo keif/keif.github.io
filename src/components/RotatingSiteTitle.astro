@@ -4,7 +4,7 @@ const words = ["coding", "writing", "gaming", "making", "cooking", "learning", "
 ---
 
 <span class="site-title">
-  <span class="static-text">baker.is/</span><span id="rotating-word" class="rotating-word">{words[0]}</span>
+  <span class="static-text">baker.is/</span><span id="rotating-word" aria-hidden="true" class="rotating-word">{words[0]}</span>
 </span>
 
 <style>
@@ -36,7 +36,12 @@ const words = ["coding", "writing", "gaming", "making", "cooking", "learning", "
 </style>
 
 <script>
+  let timer: ReturnType<typeof setInterval> | undefined;
+
   function initRotatingTitle() {
+    clearInterval(timer); // the previous page's timer survives view transitions
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     const words = ["coding", "writing", "gaming", "making", "cooking", "learning", "building", "creating", "overthinking"];
     const wordElement = document.getElementById("rotating-word");
 
@@ -68,7 +73,7 @@ const words = ["coding", "writing", "gaming", "making", "cooking", "learning", "
     wordElement.classList.add("fade-in");
 
     // Rotate every 3 seconds
-    setInterval(rotateWord, 3000);
+    timer = setInterval(rotateWord, 3000);
   }
 
   // Initialize on page load

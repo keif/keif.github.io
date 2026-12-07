@@ -7,7 +7,7 @@ import {
     transformerNotationWordHighlight,
 } from "@shikijs/transformers";
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 import remarkCollapse from "remark-collapse";
 import remarkToc from "remark-toc";
 import { SITE } from "./src/config";
@@ -46,6 +46,25 @@ export default defineConfig({
             exclude: ["@resvg/resvg-js"],
         },
     },
+    // Downloaded at build time and served from this site
+    fonts: [
+        {
+            name: "Schibsted Grotesk",
+            cssVariable: "--font-schibsted",
+            provider: fontProviders.fontsource(),
+            weights: ["400 900"],
+            styles: ["normal", "italic"],
+            fallbacks: ["sans-serif"],
+        },
+        {
+            name: "JetBrains Mono",
+            cssVariable: "--font-jetbrains",
+            provider: fontProviders.fontsource(),
+            weights: ["100 800"],
+            styles: ["normal"],
+            fallbacks: ["monospace"],
+        },
+    ],
     image: {
         responsiveStyles: true,
         layout: "constrained",

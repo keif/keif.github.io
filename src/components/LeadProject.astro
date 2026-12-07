@@ -1,0 +1,75 @@
+---
+import ProjectStatus from "@/components/ProjectStatus.astro"
+import { slugifyStr } from "@/utils/slugify"
+import type { CollectionEntry } from "astro:content"
+import dayjs from "dayjs"
+
+export interface Props extends CollectionEntry<"projects"> {
+    headingLevel?: "h2" | "h3"
+    /** Set when the project sits below the fold. */
+    lazy?: boolean
+    relatedPosts?: CollectionEntry<"blog">[]
+}
+
+const { data, headingLevel: Heading = "h2", lazy = false, relatedPosts = [] } = Astro.props
+const { title, description, image, tags = [], launchDate, status } = data
+const href = `/projects/${data.slug || slugifyStr(title)}`
+---
+
+<article class="grid items-center gap-6 md:grid-cols-[3fr_2fr] md:gap-10">
+    {
+        image && (
+            <a href={href} tabindex="-1" aria-hidden="true" class="block overflow-hidden rounded-xl border border-border">
+                <img
+                    src={image}
+                    alt=""
+                    width="1280"
+                    height="800"
+                    loading={lazy ? "lazy" : "eager"}
+                    class="w-full"
+                />
+            </a>
+        )
+    }
+    <div>
+        <Heading
+            class="text-3xl font-bold sm:text-4xl"
+            style={{ viewTransitionName: slugifyStr(title) }}
+        >
+            <a href={href} class="transition-colors hover:text-accent-strong">{title}</a>
+        </Heading>
+        <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <ProjectStatus status={status} />
+            <time datetime={launchDate.toISOString()}>Launched {dayjs(launchDate).format("MMM YYYY")}</time>
+        </div>
+        <p class="mt-4 max-w-reading leading-relaxed text-muted-foreground">{description}</p>
+        {
+            tags.length > 0 && (
+                <div class="mt-4 flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                        <span class="tag-pill">{tag}</span>
+                    ))}
+                </div>
+            )
+        }
+        <a href={href} class="btn btn-accent mt-6">View project</a>
+        {
+            relatedPosts.length > 0 && (
+                <p class="mt-6 text-sm text-muted-foreground">
+                    Read more:{" "}
+                    {relatedPosts.map((post, i) => (
+                        <>
+                            {i > 0 && ", "}
+                            <a
+                                href={`/posts/${post.data.slug || post.id.split("/").pop()?.replace(/\.mdx?$/, "")}`}
+                                class="text-foreground underline underline-offset-4 hover:text-accent-strong"
+                            >
+                                {post.data.title}
+                            </a>
+                        </>
+                    ))}
+                </p>
+            )
+        }
+    </div>
+</article>

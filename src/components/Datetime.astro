@@ -26,7 +26,7 @@ const datetime = dayjs(isModified ? modDatetime : pubDatetime).tz(postTimezone |
 const date = datetime.format("D MMM, YYYY") // e.g., '22 Mar, 2025'
 ---
 
-<div class:list={["opacity-80", className]}>
+<div class:list={["text-muted-foreground", className]}>
   <p class="flex items-center gap-x-2">
     <IconCalendar class:list={["inline-block size-6 min-w-[1.375rem]", { "scale-90": size === "sm" }]} />
     {
@@ -38,7 +38,7 @@ const date = datetime.format("D MMM, YYYY") // e.g., '22 Mar, 2025'
   </p>
   {
       isModified && (
-          <p class="text-xs text-muted-foreground mt-1 italic opacity-60">
+          <p class="text-xs text-muted-foreground mt-1 italic">
               Originally published {dayjs(pubDatetime).tz(postTimezone || SITE.timezone).format("D MMM, YYYY")}
           </p>
       )
