@@ -3,36 +3,23 @@ layout: ../layouts/AboutLayout.astro
 title: "Now"
 ---
 
-# What I'm up to now
+What has my attention at the moment. It's a [now page](https://nownownow.com/about), an idea borrowed from [Derek Sivers](https://sive.rs/nowff).
 
-This is a [now page](https://nownownow.com/about), inspired by [Derek Sivers](https://sive.rs/nowff).
+## Building
 
-## Currently Working On
+- **[Phucking Cards](/projects/phucking-cards):** just added Serious Business, a mode where the judge ranks the top three answers instead of picking one.
+- **[Tip Calculator](https://github.com/keif/tip-calculator):** a React Native app I wrote for Jason. It can now scan a receipt and fill in the bill and tax.
+- **[Squish](/projects/squish):** AVIF uploads work, and the dependencies are current again.
+- **This site:** new homepage, new type, and text you can read in both light and dark mode.
 
-- Building and refining a Python-based application with a new Go façade and gRPC ingestion
-- Building and modernizing my personal blog and related side projects like Squish (image optimizer)
-- Continuing the fairprices monorepo — combining Go API, Playwright scrapers, and React frontend
-- Developing Simply Steps, a mobile app that integrates HealthKit and iOS pedometer data
-- Exploring new frameworks and tools in the JavaScript ecosystem
-- Writing about technology best practices and development experiences
-- Learning more about home automation and smart home setups
-- Planting, landscaping, laying pavers and figuring out concreate and woodworking
+## Shipped this year
 
-## Recent Projects
+- **[PRivity](/projects/privity):** a macOS menu bar app that keeps my GitHub pull requests in sight. [How I built it](/posts/building-privity).
+- **[ytdl](/projects/ytdl):** a self-hosted download queue for one person, me. [How I built it](/posts/building-ytdl).
+- **[AS Bump Maker](https://as-bump.baker.is/):** Adult Swim-style bumps for my fake cable channel. [How I built it](/posts/building-as-bump-maker).
 
-- Migrating from older blog systems to Astro
-- Contributing to a Kotlin project focused on modernizing build and deployment workflows
-- Developing an automated end-to-end integration testing suite validating full workflows across Python and Go systems
-- Setting up better development workflows and CI/CD pipelines
-- Configuring a TrueNAS SCALE NAS for media and backup storage
+## Writing
 
-## Learning & Reading
+Build logs go on the [blog](/posts). Everything else goes in [Overthinking It](/overthinking), where I've covered [fridge projects](/overthinking/fridge-projects), [Ratatouille as a story about AI and code](/overthinking/ratatouille-anyone-can-code), and [Pierce Hawthorne](/overthinking/pierce-hawthorne-chevy-chase).
 
-- Deep diving into modern CSS features and design systems
-- Exploring serverless architecture patterns
-- Exploring sustainable software and technology practices
-- Running through Golang, Python, and building proof-of-concept projects to deepen system-level understanding
-
----
-
-_Last updated: October 2025_
+_Last updated: December 2026_
