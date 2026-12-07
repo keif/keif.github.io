@@ -1,8 +1,8 @@
 ---
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
-import dayjs from "dayjs"
 
 export interface Props extends CollectionEntry<"projects"> {
   relatedPosts?: CollectionEntry<"blog">[]
@@ -11,7 +11,7 @@ export interface Props extends CollectionEntry<"projects"> {
 const { data, relatedPosts = [] } = Astro.props
 const { title, description, image, tags = [], launchDate, status } = data
 
-const formattedDate = dayjs(launchDate).format("MMM YYYY")
+const formattedDate = formatLaunchDate(launchDate)
 ---
 
 <article class="card card-hover group">

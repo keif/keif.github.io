@@ -1,11 +1,12 @@
 import { getCollection } from "astro:content";
+import postFilter from "./postFilter";
 
 export async function getFeaturedPosts(limit = 6) {
-    const posts = await getCollection("blog");
+    const posts = (await getCollection("blog")).filter(postFilter);
 
     // Separate evergreen and featured
     const evergreen = posts.filter((p) => p.data.evergreen);
-    const candidates = posts.filter((p) => p.data.featured && !p.data.evergreen && !p.data.draft);
+    const candidates = posts.filter((p) => p.data.featured && !p.data.evergreen);
 
     // Sort candidates by date (newest first)
     candidates.sort(
