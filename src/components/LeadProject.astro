@@ -1,8 +1,8 @@
 ---
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
-import dayjs from "dayjs"
 
 export interface Props extends CollectionEntry<"projects"> {
     headingLevel?: "h2" | "h3"
@@ -40,7 +40,7 @@ const href = `/projects/${data.slug || slugifyStr(title)}`
         </Heading>
         <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <ProjectStatus status={status} />
-            <time datetime={launchDate.toISOString()}>Launched {dayjs(launchDate).format("MMM YYYY")}</time>
+            <time datetime={launchDate.toISOString()}>Launched {formatLaunchDate(launchDate)}</time>
         </div>
         <p class="mt-4 max-w-reading leading-relaxed text-muted-foreground">{description}</p>
         {

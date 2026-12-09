@@ -36,8 +36,10 @@ const headerProps = {
 
 {
     compact ? (
-        <article class="group grid gap-x-8 gap-y-1 sm:grid-cols-[8rem_1fr]">
-            <time class="text-sm leading-7 text-muted-foreground" datetime={datetime.toISOString()}>{formattedDate}</time>
+        <article class="group grid gap-x-8 gap-y-1 sm:grid-cols-[9.5rem_1fr]">
+            <time class="text-sm leading-7 text-muted-foreground" datetime={datetime.toISOString()}>
+                {isModified && "Updated "}{formattedDate}
+            </time>
             <div>
                 <a href={getPath(id, filePath)} class="block">
                     {variant === "h2" ? <h2 {...headerProps}>{title}</h2> : <h3 {...headerProps}>{title}</h3>}

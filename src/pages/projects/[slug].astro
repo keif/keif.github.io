@@ -6,9 +6,9 @@ import Footer from "@/components/Footer.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import { SITE } from "@/config"
-import dayjs from "dayjs"
 
 export interface Props {
     project: CollectionEntry<"projects">
@@ -36,7 +36,7 @@ const { title, description, url, image, tags = [], launchDate, status } = projec
 
 const { Content } = await render(project)
 
-const formattedDate = dayjs(launchDate).format("MMMM YYYY")
+const formattedDate = formatLaunchDate(launchDate, "long")
 
 const layoutProps = {
     title: `${title} | Projects | ${SITE.title}`,
