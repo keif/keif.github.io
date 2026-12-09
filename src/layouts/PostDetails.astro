@@ -7,6 +7,7 @@ import Tag from "@/components/Tag.astro"
 import Datetime from "@/components/Datetime.astro"
 import EditPost from "@/components/EditPost.astro"
 import ShareLinks from "@/components/ShareLinks.astro"
+import TableOfContents from "@/components/TableOfContents.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
 import { getPath } from "@/utils/getPath"
@@ -41,7 +42,7 @@ const {
     hideEditPost,
 } = post.data
 
-const { Content } = await render(post)
+const { Content, headings } = await render(post)
 
 let ogImageUrl: string | undefined
 
@@ -106,12 +107,15 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
             >
             <EditPost {hideEditPost} {post} class="max-sm:hidden" />
         </div>
-        <article
-            id="article"
-            class="app-prose mt-8 max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
-        >
-            <Content />
-        </article>
+        <div class="mt-8 xl:grid xl:grid-cols-[minmax(0,76ch)_15rem] xl:justify-between xl:gap-12">
+            <article
+                id="article"
+                class="app-prose max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            >
+                <Content />
+            </article>
+            <TableOfContents {headings} />
+        </div>
 
         <hr class="my-8 border-dashed" />
 

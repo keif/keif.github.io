@@ -108,7 +108,7 @@ html[data-theme="dark"] {
 
 /* Comfortable line length for prose */
 @utility max-w-reading {
-    max-width: 70ch;
+    max-width: 76ch;
 }
 
 .active-nav {
