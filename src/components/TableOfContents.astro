@@ -1,0 +1,88 @@
+---
+import type { MarkdownHeading } from "astro"
+
+export interface Props {
+    headings: MarkdownHeading[]
+}
+
+// Sections and subsections only; skip the inline list remark-toc adds to some posts
+const items = Astro.props.headings.filter(({ depth, slug }) => depth <= 3 && depth >= 2 && slug !== "table-of-contents")
+const sections = items.filter(({ depth }) => depth === 2).length
+---
+
+{
+    sections >= 2 && (
+        <nav
+            aria-label="On this page"
+            data-toc
+            class="sticky top-24 hidden max-h-[calc(100dvh-11rem)] self-start overflow-y-auto xl:block"
+        >
+            <p class="mb-3 text-sm font-semibold">On this page</p>
+            <ul class="border-s border-border text-sm">
+                {items.map(({ depth, slug, text }) => (
+                    <li>
+                        <a
+                            href={`#${slug}`}
+                            class:list={[
+                                "-ms-px block border-s-2 border-transparent py-1.5 leading-snug text-muted-foreground transition-colors hover:text-foreground",
+                                "aria-[current=true]:border-accent-strong aria-[current=true]:text-foreground",
+                                depth === 3 ? "ps-6" : "ps-3",
+                            ]}
+                        >
+                            {text}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    )
+}
+
+<script>
+    let stop: (() => void) | undefined
+
+    // Marks the section being read: the last heading above the sticky header line
+    function initToc() {
+        stop?.()
+        const nav = document.querySelector<HTMLElement>("[data-toc]")
+        if (!nav) return
+
+        const links = [...nav.querySelectorAll<HTMLAnchorElement>("a")]
+        const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))))
+        let current = -1
+        let ticking = false
+
+        const update = () => {
+            ticking = false
+            const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2
+            let active = 0
+            targets.forEach((target, i) => {
+                if (target && target.getBoundingClientRect().top <= 120) active = i
+            })
+            if (atBottom) active = links.length - 1
+            if (active === current) return
+
+            links[current]?.removeAttribute("aria-current")
+            links[active].setAttribute("aria-current", "true")
+            current = active
+
+            // Keep the marked link visible when the list is taller than the window
+            const link = links[active]
+            if (link.offsetTop < nav.scrollTop || link.offsetTop + link.offsetHeight > nav.scrollTop + nav.clientHeight) {
+                nav.scrollTop = link.offsetTop - nav.clientHeight / 2
+            }
+        }
+
+        const onScroll = () => {
+            if (ticking) return
+            ticking = true
+            requestAnimationFrame(update)
+        }
+
+        document.addEventListener("scroll", onScroll, { passive: true })
+        stop = () => document.removeEventListener("scroll", onScroll)
+        update()
+    }
+
+    document.addEventListener("astro:page-load", initToc)
+</script>

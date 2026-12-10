@@ -5,6 +5,7 @@ import Header from "@/components/Header.astro"
 import Footer from "@/components/Footer.astro"
 import Datetime from "@/components/Datetime.astro"
 import ShareLinks from "@/components/ShareLinks.astro"
+import TableOfContents from "@/components/TableOfContents.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
 import { slugifyStr } from "@/utils/slugify"
@@ -24,7 +25,7 @@ const { post } = Astro.props
 
 const { title, description, pubDatetime, modDatetime, tags } = post.data
 
-const { Content } = await render(post)
+const { Content, headings } = await render(post)
 
 const layoutProps = {
     title: `${title} | ${SITE.title}`,
@@ -53,12 +54,15 @@ const originalPubDate = dayjs(pubDatetime).tz(SITE.timezone).format("MMM D, YYYY
         <div class="my-2 flex items-center gap-2">
             <Datetime {pubDatetime} {modDatetime} timezone={undefined} size="lg" />
         </div>
-        <article
-            id="article"
-            class="app-prose mt-8 max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
-        >
-            <Content />
-        </article>
+        <div class="mt-8 xl:grid xl:grid-cols-[minmax(0,76ch)_15rem] xl:justify-between xl:gap-12">
+            <article
+                id="article"
+                class="app-prose max-w-reading prose-pre:bg-(--shiki-light-bg) dark:prose-pre:bg-(--shiki-dark-bg)"
+            >
+                <Content />
+            </article>
+            <TableOfContents {headings} />
+        </div>
 
         <hr class="my-8 border-dashed" />
 
