@@ -275,6 +275,24 @@ const originalPubDate = dayjs(pubDatetime).tz(timezone || SITE.timezone).format(
     }
     attachCopyButtons()
 
+    /** Counts clicks on links in the post that leave the site,
+     *  sending only the destination's domain to Umami */
+    function trackOutboundLinks() {
+        document.getElementById("article")?.addEventListener("click", (event) => {
+            const link = event.target instanceof Element ? event.target.closest("a[href]") : null
+            if (!link || !window.umami) return
+            let url
+            try {
+                url = new URL(link.getAttribute("href"), location.href)
+            } catch {
+                return
+            }
+            if (!/^https?:$/.test(url.protocol) || url.hostname === location.hostname) return
+            window.umami.track("outbound_clicked", { domain: url.hostname.replace(/^www\./, "") })
+        })
+    }
+    trackOutboundLinks()
+
     /* Go to page start after page swap */
     document.addEventListener("astro:after-swap", () => window.scrollTo({ left: 0, top: 0, behavior: "instant" }))
 </script>

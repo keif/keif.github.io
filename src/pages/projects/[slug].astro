@@ -177,6 +177,7 @@ const layoutProps = {
                         event: true,
                     })
                 }
+                if (project) window.umami?.track("project_link_clicked", { project })
             })
         })
     }

@@ -76,6 +76,17 @@ export default defineConfig({
                 context: "client",
                 optional: true,
             }),
+            // Self-hosted Umami. Both must be set or no tracker loads.
+            PUBLIC_UMAMI_HOST: envField.string({
+                access: "public",
+                context: "client",
+                optional: true,
+            }),
+            PUBLIC_UMAMI_WEBSITE_ID: envField.string({
+                access: "public",
+                context: "client",
+                optional: true,
+            }),
         },
     },
 });
