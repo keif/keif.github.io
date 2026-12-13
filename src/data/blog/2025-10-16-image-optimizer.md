@@ -1,7 +1,7 @@
 ---
 title: "Building Image Optimizer: From Personal Tool to Developer API"
 pubDatetime: 2025-10-16T19:00:00.000Z
-modDatetime: 2025-10-29T02:07:43.520Z
+modDatetime: 2026-12-13T20:39:39.616Z
 slug: image-optimizer
 featured: true
 draft: false
@@ -18,94 +18,39 @@ description: |
     A deep dive into building Image Optimizer — a privacy-focused image optimization service that started as a simple utility and grew into a full-featured API with CLI tools, spritesheet packing, and developer-friendly features.
 ---
 
-> **TL;DR**: Built a production-ready image optimization service with Go + libvips, featuring a Next.js UI, CLI tool, spritesheet packing with game engine support, API key authentication, rate limiting, and comprehensive Swagger documentation. Zero server storage, fully ephemeral processing, live at [sosquishy.io](https://sosquishy.io).
-
 Like most side projects, this one started with frustration.
 
-We started this to help my son out, who was working on images for his own projects and trying to squeeze every byte out he could from the loading process. He kept running into the same limitations: subscription walls, file size caps, or tools that destroyed image quality. I needed something better, something I could control, and something that respected my privacy.
+My son was working on images for his own projects and trying to squeeze every byte he could out of the loading process. He kept hitting the same walls: subscriptions, file size caps, or tools that wrecked image quality. I wanted something we controlled, that didn't keep anyone's images.
 
-So I built it.
+So I built it. It's live at [sosquishy.io](https://sosquishy.io).
 
 ## The Goal
 
-Started simple: take any image, make it smaller and faster without sacrificing quality. Then I saw what libvips could do — the performance, the quality, the flexibility — and realized this could be more.
+It started simple: take any image and make it smaller without losing quality. Then I saw what libvips could do and realized this could be more. It grew into a drag-and-drop web UI, a REST API, a command-line tool for batches, a spritesheet packer for game development, and API keys with rate limiting and Swagger docs.
 
-It grew into:
+One rule held throughout: the server stores nothing. Images are processed in memory and discarded when the response goes out. There are no logs of what was optimized, no history, and no tracking.
 
-- A **web UI** for drag-and-drop optimization
-- A **REST API** for programmatic access
-- A **CLI tool** for batch processing
-- A **spritesheet packer** for game development with deduplication
-- A **developer platform** with API keys, rate limiting, and Swagger docs
+## Why Go and libvips
 
-All while maintaining a core principle: **zero server-side storage**. Images are processed entirely in-memory and discarded immediately. No logs, no history, no tracking.
+I wrote the API in Go with the [Fiber framework](https://gofiber.io/), which feels a lot like Express. Go's concurrency handles several image jobs at once without fuss, [bimg](https://github.com/h2non/bimg) gives it solid libvips bindings, and the whole thing ships as a single binary in a small Docker image.
 
-## Tech Stack: Why Go + libvips?
+I started out looking at ImageMagick, but libvips won. It's typically 4–8x faster for common operations, its streaming pipeline keeps memory use low, it resizes better, and it handles JPEG, PNG, WebP, AVIF, and GIF with format-specific tuning. Running PNGs through oxipng afterward saves another 15–40%.
 
-### The Backend: Go + Fiber
+The web UI is Next.js with TypeScript and Tailwind, exported as static files to GitHub Pages. It has a before/after comparison slider, zoom and pan up to 4x, dark mode that follows your system setting, sharing through the Web Share API, and live file size readouts.
 
-I chose **Go** for the API backend for several reasons:
+## What It Does
 
-1. **Performance**: Go's concurrency model handles multiple image processing requests efficiently
-2. **libvips integration**: The [bimg](https://github.com/h2non/bimg) library provides excellent Go bindings for libvips
-3. **Deployment simplicity**: Single binary, small Docker images, minimal runtime dependencies
-4. **Type safety**: No runtime surprises when handling API parameters
+Each format gets its own options:
 
-The [Fiber framework](https://gofiber.io/) provided a familiar Express-like API with Go's performance characteristics.
+- JPEG: progressive encoding, Huffman optimization, chroma subsampling
+- PNG: compression levels 0–9, interlacing, palette mode, and oxipng post-processing
+- WebP: lossless mode, compression effort, encoding method
+- AVIF: typically 20–30% smaller than WebP
+- GIF: animation preserved
 
-### Why libvips?
+Across all of them you can set quality from 1 to 100, resize while keeping the aspect ratio, and strip EXIF metadata. Colors are converted to sRGB, and if the "optimized" file comes out larger than the original, you get the original back.
 
-Initially, I considered ImageMagick (via Go bindings), but libvips proved superior:
-
-- **Speed**: 4-8x faster than ImageMagick for typical operations
-- **Memory efficiency**: Streaming pipeline architecture uses minimal RAM
-- **Quality**: Produces visually superior results, especially for resizing
-- **Format support**: JPEG, PNG, WebP, AVIF, GIF with format-specific optimizations
-
-The combination of libvips + **oxipng** for PNG post-processing delivers an additional 15-40% compression on top of libvips' already excellent PNG optimization.
-
-### The Frontend: Next.js + TypeScript
-
-The web UI needed to be fast, responsive, and easy to deploy. Next.js provided:
-
-- **Static export capability**: Deploy to GitHub Pages as static files
-- **TypeScript safety**: Type-safe API client with auto-completion
-- **Modern React patterns**: Hooks, context, and clean component architecture
-- **Tailwind CSS**: Rapid UI development with consistent design
-
-Key UI features:
-
-- Interactive before/after comparison slider
-- Zoom and pan functionality (up to 4x magnification)
-- Dark mode with automatic detection
-- Shareable results via Web Share API
-- Real-time file size reporting
-
-## Architecture and Features
-
-### Image Processing Core
-
-The service supports multiple optimization strategies:
-
-**Formats Supported:**
-
-- JPEG (progressive encoding, Huffman optimization, chroma subsampling)
-- PNG (compression levels 0-9, interlacing, palette mode, **oxipng post-processing**)
-- WebP (lossless mode, compression effort tuning, encoding method selection)
-- **AVIF** (20-30% better compression than WebP, cutting-edge format support)
-- GIF (animated GIF preservation)
-
-**Processing Features:**
-
-- Quality/compression control (1-100 scale)
-- Intelligent resizing with aspect ratio preservation
-- Metadata stripping (EXIF removal for privacy)
-- Color space management (automatic sRGB conversion)
-- Smart optimization (returns original if optimized version is larger)
-
-### API Design
-
-The REST API exposes multiple endpoints for different use cases:
+### The API
 
 ```bash
 # Single image optimization (file upload or URL)
@@ -132,24 +77,13 @@ Authorization: Bearer YOUR_API_KEY
 GET /health
 ```
 
-**Input flexibility:**
+You can upload a file or pass a URL. URLs are only fetched from an allowlist of domains (Cloudinary, Imgur, Unsplash, Pexels), with a 10-second timeout and a 10MB cap. API keys are generated with 256 bits of randomness and stored in SQLite, requests authenticate with a bearer token, and a sliding-window limiter allows 100 requests a minute per IP. All of it is configured through environment variables.
 
-- File uploads via multipart/form-data
-- URL-based fetching with domain whitelist validation (cloudinary, imgur, unsplash, pexels)
-- 10MB maximum file size limit
-- 10-second timeout for URL requests
+Every endpoint is documented in an interactive [Swagger UI](https://api.sosquishy.io/swagger/index.html), generated from code annotations with [swaggo/swag](https://github.com/swaggo/swag) so the docs can't drift from the code.
 
-**Security and rate limiting:**
+### The CLI
 
-- SQLite-backed API key management with cryptographically secure generation
-- Bearer token authentication
-- Sliding window rate limiter (100 requests/minute per IP)
-- Comprehensive SSRF protection (domain whitelist + private IP blocking)
-- Configurable via environment variables
-
-### CLI Tool: imgopt
-
-For developers who prefer command-line workflows, the `imgopt` CLI provides batch processing:
+`imgopt` handles whole directories:
 
 ```bash
 # Optimize all images in a directory
@@ -159,218 +93,96 @@ imgopt -input ./photos -output ./optimized -quality 85 -format webp
 imgopt -input ./photos -api https://api.sosquishy.io/optimize
 ```
 
-Features:
+It takes flags for quality, dimensions, and output format, shows progress as it goes, and reads per-project defaults from an `.imgoptrc` file. When it finishes, it prints how much space it saved and the overall compression ratio.
 
-- Progress tracking for batch operations
-- Configurable quality, dimensions, and output format
-- Configuration file support (`.imgoptrc`) for project-specific defaults
-- Human-readable output with file size formatting
-- Summary statistics (total saved, compression ratio)
+## Privacy and Security
 
-### Developer Experience: Swagger/OpenAPI Documentation
+Your images are your business, not mine. Processing happens in memory, and nothing is written to disk apart from temporary buffers libvips and the OS manage themselves. The site sets no cookies, collects no personal data, and runs no third-party analytics.
 
-Every endpoint is fully documented with interactive Swagger UI at [`/swagger/index.html`](https://api.sosquishy.io/swagger/index.html).
+The rest of the hardening:
 
-The documentation includes:
+- Security headers: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, and HSTS over HTTPS
+- SSRF protection: the domain allowlist, plus blocking loopback, RFC 1918 private ranges, and cloud metadata endpoints
+- Production error responses that don't leak internal details
+- Content-type checks and validation on every parameter
+- Size limits and request timeouts, against memory exhaustion and slowloris attacks
 
-- Request/response schemas with examples
-- Parameter descriptions and validation rules
-- Error response formats
-- Authentication requirements
-- Rate limiting information
+## Hosting
 
-Generated automatically from code annotations using [swaggo/swag](https://github.com/swaggo/swag), ensuring docs stay synchronized with implementation.
+The frontend is a static Next.js export, deployed to GitHub Pages by GitHub Actions, so it costs nothing to host. The API launched on Render.com as a Docker container, with the SQLite key database on a mounted disk and automatic HTTPS at `api.sosquishy.io`.
 
-## Privacy and Security by Design
+> **Update (October 2025):** The API has since moved from Render to Fly.io for more memory, then to a Hetzner VPS to cut costs. See [Migrating from Render to Fly.io](/posts/migrating-from-render-to-flyio/) and [Migrating to Hetzner](/posts/migration-to-hetzner/).
 
-One of the core principles of this project: **your images are your business, not mine**.
+For local development, Docker Compose runs the whole stack, with Tilt support and hot reloading on both the frontend and the API.
 
-**Zero Server Storage:**
+## Results
 
-- All image processing happens entirely in-memory
-- Images are never written to disk (except temporary OS buffers managed by libvips)
-- No optimization logs, no analytics, no tracking
-- Ephemeral processing with automatic cleanup
+On a typical set of test images:
 
-**Security Measures:**
+| Test                     | Before | After  | Saved |
+| ------------------------ | ------ | ------ | ----- |
+| JPEG photo, quality 85   | 2.4 MB | 389 KB | 83.8% |
+| PNG → WebP, quality 90   | 1.1 MB | 156 KB | 85.8% |
+| libvips PNG, then oxipng | 245 KB | 167 KB | 31.8% |
 
-- **HTTP Security Headers**: X-Content-Type-Options, X-Frame-Options, X-XSS-Protection, Referrer-Policy, and HSTS (over HTTPS)
-- **SSRF Protection**: Domain whitelist combined with private IP blocking (loopback, RFC 1918 ranges, cloud metadata endpoints)
-- **Production Error Handling**: Environment-aware error responses prevent internal details from leaking
-- **API Key Security**: Cryptographically secure key generation (256-bit entropy) with SQLite-backed storage
-- **Input Validation**: Comprehensive validation on all parameters with content-type verification
-- **Resource Limits**: Size limits (10MB) and request timeouts prevent memory exhaustion and slowloris attacks
+The JPEG shows minimal visible quality loss at that setting.
 
-**GDPR Compliant:**
+## Spritesheets for Game Development
 
-- No personal data collection
-- No cookies
-- No persistent storage of user content
-- No third-party analytics or tracking scripts
+After launch, my son asked for spritesheet support for his Friday Night Funkin' mods, so I added it.
 
-## Deployment and Infrastructure
+The packer combines individual sprites (PNG, JPEG, GIF, or WebP) into texture atlases using the MaxRects bin-packing algorithm with the BSSF heuristic, which fills 85–95% of each sheet. It trims transparent borders, supports padding, power-of-two dimensions, and a maximum sheet size, and splits into multiple sheets when the sprites don't fit on one.
 
-**Frontend: GitHub Pages**
+It writes metadata in nine formats:
 
-- Next.js static export via GitHub Actions
-- Custom domain: [sosquishy.io](https://sosquishy.io)
-- Zero server costs for frontend hosting
+- Sparrow/Starling XML, for HaxeFlixel and Friday Night Funkin'
+- TexturePacker XML
+- Cocos2d plist
+- Unity TextureImporter metadata
+- Godot AtlasTexture resources
+- JSON
+- CSS background-position classes
+- CSV
+- Generic XML
 
-**API: Render.com** _(See updates below)_
+It also works on spritesheets you already have. It imports a sheet with its Sparrow XML, cuts out each frame from the coordinates, and drops byte-for-byte duplicate frames. Then it repacks the rest with MaxRects and exports in whichever format you choose, which also makes it a converter between engines. Frame offsets and original dimensions carry over, so nobody recalculates coordinates by hand.
 
-- Docker container deployment
-- Persistent SQLite database on mounted disk volume
-- Environment variable configuration
-- Automatic HTTPS
-- Custom domain: `api.sosquishy.io`
+Deduplication matters most for FNF mods, because animations reuse the same frame over and over for idle poses and held notes. Real numbers from FNF sheets:
 
-> **Update (Oct 2024):** The API has since been migrated from Render → Fly.io (to address memory constraints) → Hetzner (for cost optimization). See [Migrating from Render to Fly.io](/posts/migrating-from-render-to-flyio/) and [Migrating to Hetzner](/posts/migration-to-hetzner/) for the full migration story. Current hosting: **Hetzner VPS**.
+- Mario: 165 frames down to 41 unique (75% fewer)
+- Turmoil: 104 frames down to 31 unique (70% fewer)
+- Forest King: more than 100 frames, deduplicated and repacked
 
-**Local Development:**
-
-- Docker Compose for full-stack setup
-- Tilt support for enhanced development workflow
-- Hot reloading for both frontend and backend
-
-## Real-World Performance
-
-Testing with typical web images shows significant improvements:
-
-**JPEG Optimization:**
-
-- Original: 2.4 MB (high-quality photo)
-- Optimized (quality 85): 389 KB
-- Savings: **83.8%** with minimal perceptual quality loss
-
-**PNG to WebP Conversion:**
-
-- Original PNG: 1.1 MB
-- WebP (quality 90): 156 KB
-- Savings: **85.8%**
-
-**PNG + oxipng Post-Processing:**
-
-- libvips PNG: 245 KB
-- After oxipng: 167 KB
-- Additional savings: **31.8%**
+Fewer frames means smaller sheets, less GPU memory, and faster loading. Spritesheet uploads can be up to 8MB, and like everything else they're processed in memory and discarded.
 
 ## What I Learned
 
-### 1. libvips is Seriously Underrated
+libvips is seriously underrated. I knew it from `sharp` in Node.js and still underestimated how fast it is in Go. With its streaming pipeline, handling concurrent requests was trivial.
 
-Coming from Node.js where `sharp` (libvips wrapper) is popular, I still underestimated the performance boost in Go. Streaming architecture + memory efficiency made concurrent requests trivial.
+Not storing images turned out to be a feature people care about, not just a security choice. It also removed whole categories of problems, because there's no stored data to leak.
 
-### 2. Privacy Became a Feature
+I built the API before the UI, and that forced better decisions. The web interface became just one client, which made the CLI easy to add later, and the Swagger docs became the single source of truth.
 
-Not storing images wasn't just security — it became a selling point. Users care about privacy with potentially sensitive images. Ephemeral processing eliminated entire categories of security concerns.
+Go deployment is boring in the best way. One binary, few dependencies, a Docker image around 50MB, and no runtime version mismatches.
 
-### 3. API-First Design Pays Off
-
-Built the API before the UI. This forced better decisions. The web interface became just one client, making the CLI tool trivial to add later. Swagger docs became the single source of truth.
-
-### 4. Go Deployment is Bulletproof
-
-Single binary, minimal dependencies. Docker images ~50MB. No dependency hell, no runtime mismatches, no surprise breakages.
-
-### 5. Static Export Simplifies Everything
-
-Next.js static export = no Node.js server needed. Entire frontend is HTML/CSS/JS on GitHub Pages. Zero server maintenance, zero costs, infinite UI scalability.
-
-## Recent Updates: Spritesheet Packing for Game Development
-
-After the initial launch, I added comprehensive spritesheet packing capabilities — a feature my son specifically requested for his Friday Night Funkin' mod development.
-
-### Spritesheet Packer
-
-The spritesheet packer uses the **MaxRects bin packing algorithm** (BSSF heuristic) to achieve 85-95% space utilization when combining multiple sprite images into optimized texture atlases.
-
-**Key Features:**
-
-- **Multi-format input**: PNG, JPEG, GIF, WebP sprites
-- **Configurable packing**: Padding, power-of-2 dimensions, max sheet size
-- **Transparency trimming**: Automatic removal of transparent borders
-- **Game engine support**: Export metadata in 9+ formats
-- **Multi-sheet output**: Automatically splits into multiple sheets when needed
-
-**Supported Output Formats:**
-
-- **Sparrow/Starling XML** - HaxeFlixel, Friday Night Funkin'
-- **TexturePacker XML** - Generic XML format
-- **Cocos2d plist** - Cocos2d-x game engine
-- **Unity** - TextureImporter metadata
-- **Godot** - AtlasTexture resource format
-- **JSON** - Generic coordinate data
-- **CSS** - Background-position sprite classes
-- **CSV** - Simple coordinate export
-- **XML** - Generic XML format
-
-### Spritesheet Import & Optimization
-
-For game developers working with existing spritesheets, the optimizer can:
-
-1. **Import existing spritesheets** with Sparrow XML metadata
-2. **Extract individual frames** using XML coordinates
-3. **Deduplicate sprites** with pixel-perfect byte-level comparison (70-75% reduction on typical FNF spritesheets)
-4. **Repack optimally** using MaxRects algorithm
-5. **Export in any format** - convert between game engine formats
-
-**Real-world performance:**
-
-Testing with Friday Night Funkin' spritesheets:
-
-- Mario sprite: 165 frames → 41 unique (75% duplicate reduction)
-- Turmoil sprite: 104 frames → 31 unique (70% duplicate reduction)
-- Forest King: 100+ frames optimized and repacked into efficient atlases
-
-This workflow solved a major pain point in FNF modding where artists often create animations with many duplicate frames (idle poses, held notes, etc.), wasting texture memory and loading time.
-
-### Why This Matters for Game Development
-
-**Texture Memory Optimization:**
-
-- Smaller spritesheets = less GPU memory usage
-- Better packing efficiency = fewer draw calls
-- Deduplication = significant file size reduction
-
-**Cross-Engine Compatibility:**
-
-- Convert between HaxeFlixel, Unity, Godot, Cocos2d formats
-- No manual coordinate recalculation
-- Preserve sprite metadata (frame offsets, original dimensions)
-
-**Developer Workflow:**
-
-- Command-line batch processing for build pipelines
-- Web UI for quick optimizations
-- API integration for automated asset pipelines
-
-The 8MB upload limit supports even large game spritesheets, and the ephemeral processing means your game assets stay private.
+Static export means there's no Node.js server for the frontend at all. It's HTML, CSS, and JavaScript on GitHub Pages, with nothing to maintain or pay for.
 
 ## What's Next
 
-Service is live and production-ready. Some ideas for later:
+The service is live. Things I plan to add:
 
-**Planned:**
+- A UI for the spritesheet import and optimization workflow
+- More XML formats for other game engines
+- Picking the output format automatically based on the image
+- A metrics dashboard per API key
+- Saved optimization profiles, like "social media" or "hero image"
 
-- Spritesheet UI for the import/optimization workflow
-- More XML formats for additional game engines
-- Smart format selection based on image content
-- Per-API-key metrics dashboard
-- Custom optimization profiles ("social media", "hero image", etc.)
-
-**Maybe:**
-
-- Monetization tiers (currently free)
-- CDN integration for cached delivery
-- WebSocket support for large batch progress
-- Atlas auto-generation from sprite animations
+Maybe later: paid tiers (it's free now), CDN caching, WebSocket progress for large batches, and generating atlases straight from sprite animations.
 
 ## Try It Out
 
-**Web UI:** [sosquishy.io](https://sosquishy.io)
-**API Docs:** [api.sosquishy.io/swagger/index.html](https://api.sosquishy.io/swagger/index.html)
-**Source Code:** [github.com/keif/image-optimizer](https://github.com/keif/image-optimizer)
+- Web UI: [sosquishy.io](https://sosquishy.io)
+- API docs: [api.sosquishy.io/swagger/index.html](https://api.sosquishy.io/swagger/index.html)
+- Source: [github.com/keif/image-optimizer](https://github.com/keif/image-optimizer)
 
-You can build a fast, privacy-focused image optimization service without complex infrastructure or expensive third-party services. Go's performance + libvips' quality + modern frontend tooling = developer-friendly platform that respects privacy.
-
-If you're building something that processes images, hopefully this is a useful reference for balancing performance, privacy, and developer experience.
+If you're building something that processes images, I hope this is a useful reference.
