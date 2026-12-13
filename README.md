@@ -169,9 +169,11 @@ PUBLIC_GOOGLE_SITE_VERIFICATION=your-google-site-verification-value
 # Self-hosted Umami (optional). Both must be set, and it only loads in production builds.
 PUBLIC_UMAMI_HOST=https://analytics.example.com   # base URL, no trailing slash
 PUBLIC_UMAMI_WEBSITE_ID=your-umami-website-id
+PUBLIC_UMAMI_SCRIPT_NAME=crumbs.js                # optional tracker file name, defaults to crumbs.js
 ```
 
-For the GitHub Pages deploy, set `PUBLIC_UMAMI_HOST` and `PUBLIC_UMAMI_WEBSITE_ID` as repository variables
+For the GitHub Pages deploy, set `PUBLIC_UMAMI_HOST` and `PUBLIC_UMAMI_WEBSITE_ID` (and optionally
+`PUBLIC_UMAMI_SCRIPT_NAME`) as repository variables
 (Settings → Secrets and variables → Actions → Variables). Umami runs beside GoatCounter, counts `baker.af` and
 `baker.is` only, honours Do Not Track, and sends `project_link_clicked` (project slug) and `outbound_clicked`
 (destination domain only) events.

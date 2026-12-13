@@ -30,6 +30,8 @@ jobs:
                   # Self-hosted Umami; leave the repository variables unset to build without it.
                   PUBLIC_UMAMI_HOST: ${{ vars.PUBLIC_UMAMI_HOST }}
                   PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
+                  # Optional; tracker file name on the Umami host (default crumbs.js).
+                  PUBLIC_UMAMI_SCRIPT_NAME: ${{ vars.PUBLIC_UMAMI_SCRIPT_NAME }}
 
     deploy:
         needs: build

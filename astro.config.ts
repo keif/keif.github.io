@@ -87,6 +87,12 @@ export default defineConfig({
                 context: "client",
                 optional: true,
             }),
+            // Optional tracker file name on the Umami host; defaults to crumbs.js.
+            PUBLIC_UMAMI_SCRIPT_NAME: envField.string({
+                access: "public",
+                context: "client",
+                optional: true,
+            }),
         },
     },
 });
