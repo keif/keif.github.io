@@ -15,7 +15,7 @@ tags:
     - Game Development
     - Spritesheet Packing
 description: |
-    A deep dive into building Image Optimizer — a privacy-focused image optimization service that started as a simple utility and grew into a full-featured API with CLI tools, spritesheet packing, and developer-friendly features.
+    A deep dive into building Image Optimizer, a privacy-focused image optimization service that started as a simple utility and grew into a full-featured API with CLI tools, spritesheet packing, and developer-friendly features.
 ---
 
 Like most side projects, this one started with frustration.
