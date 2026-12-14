@@ -1,7 +1,7 @@
 ---
 title: "Migrating from Render to Fly.io: 4x More RAM, Lower Cost"
 pubDatetime: 2025-10-19T20:00:00.000Z
-modDatetime: 2026-12-13T21:05:15.540Z
+modDatetime: 2026-12-14T01:57:12.968Z
 slug: migrating-from-render-to-flyio
 featured: true
 draft: false
@@ -21,7 +21,7 @@ The [Image Optimizer API](https://api.sosquishy.io) was running on Render with 5
 
 Spritesheets of 5–8MB need a lot of memory in libvips. Decompressing the PNG, deduplicating 200+ frames, packing several atlas sheets, and running oxipng all add up. The worst case was the 7.8MB Convict spritesheet, with 202 frames, which kept failing or getting dangerously close to the limit.
 
-Render's fix was its Standard tier: 2GB for $25 a month. Fly.io offered 2GB for about $8. The API hadn't officially launched, so downtime didn't matter, and that made it a good time to move.
+Render's fix was its Standard tier: 2GB for $25 a month. Fly.io offered 2GB for about $12. The API hadn't officially launched, so downtime didn't matter, and that made it a good time to move.
 
 ## The Costs
 
@@ -29,13 +29,13 @@ I was paying Render $7–15 a month for 512MB. Getting to 2GB would have cost $2
 
 | Item          | Render (2GB) | Fly.io (2GB) |
 | ------------- | ------------ | ------------ |
-| Compute       | $25          | ~$8          |
+| Compute       | $25          | ~$12         |
 | Storage (1GB) | Included     | $0.15        |
 | HTTPS certs   | Free         | Free         |
 | Bandwidth     | Included     | Free tier    |
-| Total         | $25          | ~$8.15       |
+| Total         | $25          | ~$12.15      |
 
-That's about $17 a month less than Render's 2GB tier, around $200 a year, for the same memory.
+That's about $13 a month less than Render's 2GB tier, around $150 a year, for the same memory.
 
 ## The Migration
 
