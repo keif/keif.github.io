@@ -1,7 +1,7 @@
 ---
 title: "Forking and Modernizing PointWith.me: 52% Smaller, Dramatically Faster"
 pubDatetime: 2025-10-18T12:00:00.000Z
-modDatetime: 2025-10-29T02:07:43.275Z
+modDatetime: 2026-12-13T09:47:01.352Z
 slug: modernizing-pointwithme
 featured: true
 draft: false
@@ -18,79 +18,48 @@ description: |
     The story of forking an abandoned planning poker app and giving it a complete technical refresh: Vite, Tailwind CSS, 52% bundle reduction, and modern developer experience.
 ---
 
-> **TL;DR**: Forked [Phil Palmieri's](https://github.com/philpalmieri/pointwith.me) planning poker app, modernized it with Vite and Tailwind CSS, achieving 52% bundle reduction (1,402 KB → 679 KB), 96% CSS reduction, dramatically faster builds, and improved UX. Live at [PointPal.app](https://pointpal.app).
+In November 2023 I found PointWith.me, a real-time planning poker app Phil Palmieri built in August 2019. It did exactly what I needed for sprint planning: Fibonacci voting, live updates through Firebase, and a clean interface.
 
-In November 2023, I discovered PointWith.me — a real-time planning poker application for distributed teams built by Phil Palmieri in August 2019. It was exactly what I needed: real-time Fibonacci voting, Firebase-powered collaboration, and a clean interface for sprint planning.
+But it was showing its age. It was built with the tools of 2019: Create React App, Semantic UI, moment.js. I forked it, started modernizing, and sent pull requests back to Phil's repo.
 
-But it was showing its age.
-
-The app was built with the tools of 2019: Create React App, Semantic UI, moment.js, and all the patterns of that era. I forked the project, started modernizing it, and submitted pull requests back to Phil's original repo.
-
-Life finds a way though, and Phil never responded. The project was effectively mothballed.
-
-Rather than let a good tool languish, I decided to build out my own improved version. In October 2025, I gave it a comprehensive technical refresh — and the results exceeded my expectations.
+Life finds a way though, and Phil never responded. The project was effectively mothballed, so I kept going on my own fork. In October 2025 I gave it a full refresh. The bundle dropped from 1,402 KB to 679 KB, and the dev server now starts in about 2 seconds instead of 15. It's live at [PointPal.app](https://pointpal.app).
 
 ## The Starting Point
 
-**Phil's Original Stack (August 2019):**
+Phil's original stack, as of August 2019:
 
 - React 16.9.0 via Create React App
 - Semantic UI React for components
 - moment.js for date formatting
-- Firebase 6.4.0 for auth and realtime database
-- Jest testing via react-scripts
-- npm package manager
+- Firebase 6.4.0 for auth and the realtime database
+- Jest via react-scripts
+- npm
 
-The app worked well for its purpose — real-time Fibonacci voting, session management, vote statistics — but by 2023, the development experience had fallen behind current standards.
+The app worked well: real-time voting, session management, vote statistics. By 2023, though, the development experience had fallen well behind.
 
-## The Fork and First Modernization (November 2023)
+## The First Pass (November 2023)
 
-First pass focused on modern React standards:
+The first round was about getting current. I moved React from 16.9 to 18.2.0 and Firebase from 6.4 to 10.5.2. The Firebase jump changed its API, so that meant edits throughout the codebase and an updated test suite to match. I cleaned up components and error handling along the way.
 
-**November 2023 updates:**
+That got it to 2023 standards, but Create React App, Semantic UI, and moment.js were still begging to be replaced.
 
-- **React 18.2.0** — Migrated from 16.9 for concurrent features and automatic batching
-- **Firebase 10.5.2** — Jumped from 6.4, requiring API changes throughout
-- **Code Quality** — Refactored components, better error handling, type safety
-- **Testing** — Updated test suite for new React and Firebase APIs
+## The October 2025 Refresh
 
-This brought it into 2023 standards. But Create React App, Semantic UI, and moment.js were still begging to be replaced.
+### Create React App → Vite 7
 
-## The October 2025 Comprehensive Refresh
+CRA is effectively abandoned, so it went first. I moved the configuration from react-scripts to Vite 7.1.10, switched the test runner from Jest to Vitest 3.2.4 (with Vitest UI for running tests interactively), and renamed the `.js` files to `.jsx`.
 
-### Phase 1: Build Tool Migration (October 17, 2025)
+The dev server went from about 15 seconds to start to about 2, and hot reload got noticeably faster. Production builds dropped from about 45 seconds to about 12.
 
-**Create React App → Vite 7**
+A few things tripped me up:
 
-The first major change was replacing Create React App with Vite. CRA has been effectively abandoned, and Vite represents the modern standard for React development.
+- Vite uses native ESM, so `process.env` becomes `import.meta.env`.
+- The Firebase mocks in the test setup needed adjusting.
+- The build output structure changed slightly.
 
-**Changes:**
+### npm → pnpm
 
-- Migrated configuration from react-scripts to Vite 7.1.10
-- Switched test runner from Jest to Vitest 3.2.4
-- Renamed all `.js` files to `.jsx` for better clarity
-- Added Vitest UI for interactive test running
-
-**Results:**
-
-- Development server startup: ~15 seconds → ~2 seconds
-- Hot module replacement: noticeably faster
-- Production build times: significantly reduced
-- Better tree-shaking capabilities unlocked
-
-**Migration gotchas:**
-
-- Vite uses native ESM, requiring `import.meta.env` instead of `process.env`
-- Test setup needed adjustment for Firebase mocks
-- Build output structure changed slightly
-
-### Phase 2: Package Manager Migration (October 17, 2025)
-
-**npm → pnpm**
-
-Switched to pnpm for faster installs and better disk space efficiency.
-
-**Configuration:**
+I switched to pnpm for faster installs and its shared content-addressable store, which also means stricter dependency resolution:
 
 ```ini
 # .npmrc
@@ -99,32 +68,11 @@ shamefully-hoist=false
 strict-peer-dependencies=false
 ```
 
-**Benefits:**
+### moment.js → date-fns
 
-- Faster dependency installation
-- Reduced disk space usage (content-addressable storage)
-- Stricter dependency resolution
-- Better monorepo support (future-proofing)
+Moment.js has been in maintenance mode since 2020. I replaced moment 2.30.1 with date-fns 4.1.0 and updated every formatting call. Because date-fns is tree-shakeable, only the functions I import end up in the bundle. JavaScript went from 901.11 KB (232.40 KB gzipped) to 846.56 KB (216.11 KB gzipped), a 6.8% cut.
 
-### Phase 3: Date Library Modernization (October 18, 2025)
-
-**moment.js → date-fns**
-
-Moment.js has been deprecated for years. Time to move on.
-
-**Changes:**
-
-- Replaced moment (2.30.1) with date-fns (4.1.0)
-- Updated all date formatting calls
-- Leveraged tree-shaking for better bundle optimization
-
-**Bundle Impact:**
-
-- Before: 901.11 KB JS / 232.40 KB gzipped
-- After: 846.56 KB JS / 216.11 KB gzipped
-- **Savings: 54.55 KB raw / 16.29 KB gzipped (6.8% reduction)**
-
-**Migration pattern:**
+The format strings differ slightly:
 
 ```javascript
 // Before
@@ -136,64 +84,15 @@ import { format } from "date-fns";
 const formatted = format(date, "MMM dd, yyyy");
 ```
 
-The format string syntax is slightly different, but date-fns is actively maintained, fully tree-shakeable, and has no deprecated warnings.
+### Semantic UI → Tailwind CSS
 
-### Phase 4: UI Framework Migration (October 18, 2025)
+This was the biggest change, and it had the biggest payoff. Semantic UI shipped about 1.5 MB of icon fonts the app never used, plus a monolithic CSS bundle that couldn't be tree-shaken, plus JavaScript for component behavior.
 
-**Semantic UI → Tailwind CSS**
+I moved every component to Tailwind utility classes: VotingBlock, Controls, IssueCreator, Issue, PokerTable, Dashboard, Login, SocialButtonList, and the layout and modal components. The Semantic UI icons became lucide-react SVGs, imported one at a time so only the icons in use get bundled.
 
-This was the biggest change and yielded the most dramatic results.
+CSS went from 556 KB to 21 KB, a 96% cut. JavaScript went from 846 KB to 658 KB. The total bundle went from 1,402 KB (316 KB gzipped) to 679 KB (172 KB gzipped), down 52% (46% gzipped).
 
-**The Problem with Semantic UI:**
-
-- Shipped **1.5 MB of unused icon fonts**
-- Monolithic CSS bundle with no tree-shaking
-- Heavy JavaScript for component behavior
-- Dated design patterns
-
-**Migration Strategy:**
-
-Migrated all 14 components to Tailwind utility classes:
-
-- VotingBlock
-- Controls
-- IssueCreator
-- Issue
-- PokerTable
-- Dashboard
-- Login
-- SocialButtonList
-- Layout components
-- Modal components
-
-**Icon Strategy:**
-
-- Replaced Semantic UI icons with lucide-react
-- Tree-shakeable: only import icons actually used
-- Modern SVG-based icons
-- Only **0.546 KB** for the icons we use
-
-**Results (The Big Win):**
-
-**CSS Reduction:**
-
-- Before: 556 KB CSS
-- After: 21 KB CSS
-- **Savings: 535 KB (96% reduction!)**
-
-**JavaScript Reduction:**
-
-- Before: 846 KB JS
-- After: 658 KB JS
-- **Savings: 188 KB (22% reduction)**
-
-**Total Bundle:**
-
-- Before: 1,402 KB total / 316 KB gzipped
-- After: 679 KB total / 172 KB gzipped
-- **Total Savings: 723 KB (-52%) / 144 KB gzipped (-46%)**
-
-**Tailwind Configuration:**
+I kept the brand colors from Semantic UI in the Tailwind config:
 
 ```javascript
 // Preserved brand colors from Semantic UI
@@ -204,7 +103,7 @@ colors: {
 }
 ```
 
-**Migration Example:**
+A typical component change:
 
 ```jsx
 // Before: Semantic UI
@@ -221,26 +120,9 @@ colors: {
 </button>
 ```
 
-### Phase 5: User Experience Enhancements (October 18, 2025)
+### Feedback, Scoring, and Anonymous Login
 
-**Toast Notifications**
-
-Integrated react-hot-toast for immediate user feedback, replacing silent failures and console.logs.
-
-**Added toasts for:**
-
-- Voting actions (cast/clear votes)
-- Final score operations
-- Issue management (create/delete)
-- Control changes (show/hide votes, lock/unlock)
-- Authentication events
-
-**Features:**
-
-- Auto-dismiss with configurable duration
-- Color-coded (green for success, red for errors)
-- Loading states for async operations
-- Optimistic UI updates
+The app used to fail silently, with errors going to `console.log`. Now react-hot-toast confirms or reports every action: casting and clearing votes, setting the final score, creating and deleting issues, showing or hiding votes, locking the table, and signing in. Async operations show a loading toast that turns into success or failure.
 
 ```javascript
 import toast from "react-hot-toast";
@@ -257,19 +139,7 @@ await saveData();
 toast.success("Saved!", { id: toastId });
 ```
 
-**Prime Number Voting System**
-
-Enhanced the final score calculation with intelligent prime number rounding.
-
-**Implementation:**
-
-- Calculates average of all votes
-- Finds nearest prime number
-- Displays vote statistics (average, mode, suggested score)
-- Owner can accept suggestion or override
-- Trophy icon indicators for scored issues
-
-**Utilities created:**
+Final scoring now suggests a number. It averages the votes, rounds to the nearest prime, and shows the average, the mode, and the suggestion. The table owner can accept it or override it, and scored issues get a trophy icon.
 
 ```javascript
 // Prime number checking
@@ -289,132 +159,19 @@ function nearestPrime(num, threshold = 0.2) {
 }
 ```
 
-**Anonymous Login Improvements**
+Anonymous users used to show up without a name and could get stuck on an endless loading screen. A new AnonymousLogin component sets a Firebase display name, and the navigation bugs are fixed.
 
-Enhanced anonymous login with proper display name support:
+### Tests
 
-- Created AnonymousLogin component
-- Sets Firebase displayName for anonymous users
-- Fixed navigation issues for anonymous users
-- Eliminated infinite loading states
+All 13 test files moved from Jest to Vitest, with the Firebase mocks updated for the new API. They cover VotingBlock, the issue controls, Issue, PokerTable, IssueCreator, IssueNameForm, Dashboard, Login, SocialButtonList, and the layout components, and they all pass.
 
-### Phase 6: Code Quality and Testing (October 2025)
+## Spectators and Security (Late October 2025)
 
-**Test Suite Migration:**
-
-- Migrated 13 test files from Jest to Vitest
-- Added Vitest UI for interactive debugging
-- Updated Firebase mocks for new API patterns
-- All tests passing
-
-**Test Coverage:**
-
-- VotingBlock, Issue Controls, Issue Component
-- PokerTable, IssueCreator, IssueNameForm
-- Dashboard, Login, SocialButtonList
-- Layout components
-
-**Code Refactoring:**
-
-- Modularized components for better reusability
-- Updated Firebase API usage to modern patterns
-- Improved error handling throughout
-- Enhanced TypeScript types (where applicable)
-
-## Final Technology Stack (October 2025)
-
-**Core:**
-
-- React 18.2.0
-- Vite 7.1.10
-- pnpm package manager
-
-**UI & Styling:**
-
-- Tailwind CSS 3.4.18
-- lucide-react 0.546.0 (icons)
-- react-hot-toast 2.6.0 (notifications)
-
-**Backend & Data:**
-
-- Firebase 10.5.2 (Authentication & Realtime Database)
-- date-fns 4.1.0
-
-**Development:**
-
-- Vitest 3.2.4 + Vitest UI
-- ESLint 9.37.0
-- PostCSS + Autoprefixer
-
-**Deployment:**
-
-- Netlify hosting
-- Node 22
-- SPA routing configured
-
-## Performance Comparison
-
-| Metric               | Before   | After  | Improvement |
-| -------------------- | -------- | ------ | ----------- |
-| **Total Bundle**     | 1,402 KB | 679 KB | **-52%**    |
-| **Gzipped**          | 316 KB   | 172 KB | **-46%**    |
-| **CSS**              | 556 KB   | 21 KB  | **-96%**    |
-| **JavaScript**       | 846 KB   | 658 KB | **-22%**    |
-| **Dev Server Start** | ~15s     | ~2s    | **-87%**    |
-| **Build Time**       | ~45s     | ~12s   | **-73%**    |
-
-## What I Learned
-
-### 1. Vite Changes the Development Loop
-
-Near-instant server startup and HMR make development _dramatically_ faster. Migration from CRA was straightforward and worth every minute.
-
-### 2. Icon Fonts Are a Relic
-
-1.5 MB of unused icon fonts is absurd. Tree-shakeable SVG icons (lucide-react) are the obvious choice. 96% CSS reduction speaks for itself.
-
-### 3. Tailwind Ships Only What You Use
-
-You only ship CSS for classes you actually use. No more bundling an entire component library's styles when you use five components.
-
-### 4. Migrate from Moment.js Already
-
-[Moment.js](https://momentjs.com/) has been deprecated since 2020. [date-fns](https://date-fns.org/) is smaller, faster, tree-shakeable, actively maintained. Just switch.
-
-### 5. Toast Notifications Are Table Stakes
-
-Silent operations feel broken. Toast feedback makes the app feel responsive and professional. Users immediately know when actions succeed or fail.
-
-### 6. Open Source Means Freedom to Fork
-
-Phil didn't respond to PRs. The open license gave me the freedom to build my own version. This is how open source is supposed to work — useful code doesn't die when maintainers move on.
-
-### 7. Modern Tooling Breathes Life Into Old Projects
-
-This 6-year-old codebase now has faster builds, better bundle size, and modern DX — all with original functionality intact.
-
-Time investment: a few days. Payoff: immediate. Forking and modernizing beat building from scratch.
-
-## Phase 7: Feature Enhancements and Security Hardening (Late October 2025)
-
-After the core modernization was complete, I continued improving the application with new features and critical security fixes.
+Once the modernization was done I kept going.
 
 ### Spectator Role
 
-Added a complete spectator mode allowing users to observe poker planning sessions without participating in voting.
-
-**Features:**
-
-- **Role Selection Modal**: Clean UI presenting two options when joining a table
-    - Voter: Full participation with voting rights
-    - Spectator: Observe-only mode without voting UI
-- **localStorage Persistence**: Role preference saved per-table, automatically restored on refresh
-- **Click-to-Toggle**: Intuitive interaction - click your own name in the participant list to switch roles
-- **Real-time Sync**: Role changes instantly visible to all participants via Firebase
-- **Visual Indicators**: Spectator badge (eye icon) displayed in participant lists
-- **Smart Filtering**: Spectators excluded from vote status tracking (✅/⭕ indicators)
-
-**Implementation Highlights:**
+Some people want to watch a planning session without voting: managers, clients, a teammate who's new to the project. When you join a table you now pick Voter or Spectator. Spectators don't see the voting controls, get an eye badge in the participant list, and don't count toward the "who has voted" indicators. The choice is saved per table in localStorage and syncs to everyone through Firebase.
 
 ```javascript
 // Role persisted per table
@@ -430,38 +187,17 @@ localStorage.setItem(`pokerRole_${tableId}`, role);
 }
 ```
 
-**UX Design:**
+My first version had toggle buttons. I replaced them with clicking your own name in the participant list, with a hover hint and a line telling spectators "Click your name above to switch to voter mode." That version came out 27 lines shorter.
 
-- Removed toggle buttons in favor of click-on-name interaction
-- Spectators see helpful message: "Click your name above to switch to voter mode"
-- Hover effects and tooltips guide users to the interaction
-- Net code reduction: -27 lines while improving usability
+### Security Fixes
 
-This feature enables team members, managers, or clients to observe sprint planning sessions without influencing the voting process.
+An audit of the Firebase database rules turned up three serious problems:
 
-### Security Hardening
+1. Any signed-in user could modify or delete any table, which means anyone could wipe the whole database. Now only a table's owner can write to it.
+2. Votes were readable by anyone, signed in or not. Reads now require authentication.
+3. Nothing validated the data. Fields had no types and strings had no length limits, so a single write could be arbitrarily large. Every field is now validated.
 
-Conducted comprehensive security audit and fixed **3 CRITICAL vulnerabilities** in Firebase database rules.
-
-**Critical Issues Found:**
-
-1. **Unauthorized Data Modification**
-    - ANY authenticated user could delete or modify ANY table
-    - Malicious users could destroy the entire database
-    - Fixed: Restricted writes to table owners only
-
-2. **World-Readable Votes**
-    - Anyone (even unauthenticated users) could read all votes globally
-    - Privacy violation exposing all voting data
-    - Fixed: Require authentication for vote reading
-
-3. **No Data Validation**
-    - Users could write malformed data structures
-    - No string length limits (DoS vulnerability)
-    - No type checking on fields
-    - Fixed: Comprehensive validation rules
-
-**New Security Rules:**
+The new rules, trimmed:
 
 ```json
 {
@@ -485,80 +221,73 @@ Conducted comprehensive security audit and fixed **3 CRITICAL vulnerabilities** 
 }
 ```
 
-**Data Validation Added:**
+The validation rules:
 
-- Table names: 1-100 characters (string, required)
-- Issue titles: 1-200 characters (string, required)
-- Display names: 1-100 characters (string, required)
-- Roles: must be 'voter' or 'spectator'
-- Vote values: numbers >= 0 or null
-- All fields type-checked (strings, booleans, numbers)
-- Unknown fields explicitly denied
+- Table names: 1–100 characters
+- Issue titles: 1–200 characters
+- Display names: 1–100 characters
+- Roles: `voter` or `spectator`
+- Votes: a number of 0 or more, or null
+- Every field type-checked, and unknown fields rejected
 
-**Security Posture:**
+### An "Add Issue" Button
 
-- Before: 🔴 CRITICAL RISK (database vulnerable to destruction)
-- After: 🟢 SECURE (all critical vulnerabilities patched)
-
-### UX Polish: Issue Creation
-
-Enhanced the issue creation form with a submit button for better accessibility and discoverability.
-
-**Changes:**
-
-- Added "Add Issue" button with Plus icon next to input field
-- Button disabled when input is empty (50% opacity, cursor-not-allowed)
-- Works with both Enter key AND button click
-- Input validation prevents empty submissions
-
-**Before:**
+You used to create an issue by typing a title and pressing Enter, which nothing on screen told you. Now there's an "Add Issue" button next to the input, disabled until you've typed something. Enter still works.
 
 ```
-[Input Field____________________]
-(Enter key only)
+Before: [Input Field____________________]   (Enter only)
+After:  [Input Field____________] [+ Add Issue]   (Enter or click)
 ```
 
-**After:**
+## The Numbers
 
-```
-[Input Field____________] [+ Add Issue]
-(Enter key OR button click)
-```
+| Metric           | Before   | After  | Change |
+| ---------------- | -------- | ------ | ------ |
+| Total bundle     | 1,402 KB | 679 KB | -52%   |
+| Gzipped          | 316 KB   | 172 KB | -46%   |
+| CSS              | 556 KB   | 21 KB  | -96%   |
+| JavaScript       | 846 KB   | 658 KB | -22%   |
+| Dev server start | ~15s     | ~2s    | -87%   |
+| Build time       | ~45s     | ~12s   | -73%   |
 
-Simple change with significant usability impact - users no longer have to discover that Enter submits the form.
+The final stack:
+
+- React 18.2.0, Vite 7.1.10, pnpm
+- Tailwind CSS 3.4.18, lucide-react 0.546.0, react-hot-toast 2.6.0
+- Firebase 10.5.2 (auth and realtime database), date-fns 4.1.0
+- Vitest 3.2.4 with Vitest UI, ESLint 9.37.0, PostCSS with Autoprefixer
+- Hosted on Netlify, Node 22
+
+## What I Learned
+
+Vite changes the development loop. A 2-second start and near-instant hot reload add up fast, and moving off CRA was straightforward.
+
+Icon fonts are a relic. Semantic UI was shipping 1.5 MB of fonts I didn't use, and that's most of why CSS dropped 96%.
+
+Tailwind only ships the classes you use. You don't pay for a whole component library's styles when you use five of its components.
+
+If you're still on moment.js, [date-fns](https://date-fns.org/) is a mostly mechanical swap. The format strings are the only real gotcha.
+
+An app that fails silently feels broken. Toasts were a small change that made the app feel far more solid.
+
+And open source licenses mean you can fork. Phil never answered the PRs, and the license let me keep the tool alive anyway. The whole refresh took a few days, a lot less than rewriting a six-year-old app from scratch would have.
 
 ## What's Next
 
-The modernization is complete, but there are always improvements to consider:
+Things I'd like to do:
 
-**Potential Enhancements:**
+- Migrate to TypeScript (it's still JavaScript and JSX)
+- Upgrade to React 19
+- Keep a voting history
+- Support voting scales other than Fibonacci
+- Integrate with Jira, Linear, and similar tools
 
-- TypeScript migration (currently JavaScript with JSX)
-- React 19 upgrade when stable
-- Persistent voting history (optional Firebase feature)
-- Customizable voting scales (not just Fibonacci)
-- Integration with project management tools (Jira, Linear, etc.)
-
-**Maybe Someday:**
-
-- Voice voting for accessibility
-- Real-time video integration
-- Advanced statistics and reporting
-- Team management features
+Maybe someday: voice voting for accessibility, video, deeper statistics, and team management.
 
 ## Try It Out
 
-**Live App:** [PointPal.app](https://pointpal.app)
-**Original Project:** [github.com/philpalmieri/pointwith.me](https://github.com/philpalmieri/pointwith.me) (Phil Palmieri)
-**Updated Project:** [github.com/keif/pointwith.me](https://github.com/keif/pointwith.me) (My updates)
+- Live app: [PointPal.app](https://pointpal.app)
+- Phil's original: [github.com/philpalmieri/pointwith.me](https://github.com/philpalmieri/pointwith.me)
+- My fork: [github.com/keif/pointwith.me](https://github.com/keif/pointwith.me)
 
-Two lessons:
-
-1. **Open source works** — When maintainers move on, code doesn't die. Forks keep tools alive.
-2. **Modernization beats rewrites** — Strategic migrations yield dramatic improvements without throwing away battle-tested code.
-
-If you've got a legacy React project on Create React App, Semantic UI, or moment.js, this path is worth considering. The ecosystem has evolved, and the gains are real.
-
-If you find an abandoned open source project you love, fork it. Make it yours. That's what open source is for.
-
-The best time to modernize was when these tools came out. The second best time is now.
+If you have a project still on Create React App, Semantic UI, or moment.js, each of these swaps took me under a day. And if you find an abandoned open source tool you love, fork it and make it yours.
