@@ -1,0 +1,184 @@
+---
+// Prototype for docs/project-portfolio. Not linked from nav, noindex. Delete to revert.
+import { getCollection } from "astro:content"
+import Layout from "@/layouts/Layout.astro"
+import Header from "@/components/Header.astro"
+import Footer from "@/components/Footer.astro"
+import ProjectStatus from "@/components/ProjectStatus.astro"
+import sortProjects from "@/utils/sortProjects"
+import formatLaunchDate from "@/utils/formatLaunchDate"
+import { slugifyStr } from "@/utils/slugify"
+import { FACETS, facetOptions, facetsOf } from "@/utils/projectFacets"
+
+const projects = sortProjects(await getCollection("projects")).map((p) => {
+    const { title, description, tags, status, image, launchDate, url } = p.data
+    const isRepo = new URL(url).hostname === "github.com"
+    return {
+        title, description, tags, status, image, launchDate, url,
+        href: `/projects/${p.data.slug || slugifyStr(title)}`,
+        // Only what the data already says: `url` is the repo only when it points at github.com
+        repo: isRepo ? url : undefined,
+        live: isRepo ? undefined : url,
+        facets: facetsOf({ tags, status }),
+    }
+})
+const options = facetOptions(projects)
+const labels = { language: "Language", stack: "Stack", platform: "Platform", status: "Status" }
+---
+
+<Layout title="Projects (prototype)" description="Prototype: project filtering and badges." noIndex>
+    <Header activeNav="projects" />
+    <main id="main-content" class="w-full">
+        <section class="pt-12 pb-4">
+            <p class="font-mono text-xs uppercase tracking-wide text-muted-foreground">Prototype · not linked, noindex</p>
+            <h1 class="mt-2 text-4xl font-bold sm:text-5xl">Projects</h1>
+        </section>
+
+        <section class="pb-3">
+            <form id="controls" role="search" class="flex flex-col gap-4" onsubmit="return false">
+                <div class="flex flex-wrap items-center gap-3">
+                    <label class="sr-only" for="q">Search projects</label>
+                    <input id="q" type="search" placeholder="Search name, description, tech" autocomplete="off"
+                        class="min-w-0 flex-1 rounded-lg border border-border bg-card-background px-3 py-2 text-sm sm:max-w-sm" />
+                    <div role="group" aria-label="Layout" class="flex gap-1 text-sm">
+                        <button type="button" data-view="compact" class="view-btn">Compact</button>
+                        <button type="button" data-view="gallery" class="view-btn">Gallery</button>
+                        <button type="button" data-view="explorer" class="view-btn">List</button>
+                    </div>
+                </div>
+                {FACETS.filter((k) => options[k].length > 1).map((k) => (
+                    <fieldset class="flex flex-wrap items-center gap-2">
+                        <legend class="sr-only">{labels[k]}</legend>
+                        <span aria-hidden="true" class="w-16 text-xs font-medium text-muted-foreground">{labels[k]}</span>
+                        {options[k].map(([v, n]) => (
+                            <button type="button" class="chip" data-facet={k} data-value={v} aria-pressed="false">
+                                {v} <span class="text-muted-foreground" data-count>{n}</span>
+                            </button>
+                        ))}
+                    </fieldset>
+                ))}
+                <p class="text-sm text-muted-foreground" aria-live="polite">
+                    <span id="shown">{projects.length}</span> of {projects.length} projects
+                    <button type="button" id="clear" class="ml-2 underline underline-offset-4" hidden>Clear all</button>
+                </p>
+            </form>
+        </section>
+
+        <section class="pb-16">
+            <ul id="list" data-view="compact" class="mt-4 grid list-none gap-6 p-0">
+                {projects.map((p) => (
+                    <li class="project" data-item={JSON.stringify({ title: p.title, description: p.description, tags: p.tags, status: p.status })}>
+                        <article class="card h-full overflow-hidden">
+                            {p.image && (
+                                <a href={p.href} tabindex="-1" aria-hidden="true" class="thumb block bg-muted">
+                                    <img src={p.image} alt="" width="1280" height="800" loading="lazy" class="h-full w-full object-cover object-top" />
+                                </a>
+                            )}
+                            <div class="body p-5">
+                                <div class="flex items-start justify-between gap-3">
+                                    <h2 class="text-lg font-semibold"><a href={p.href} class="hover:text-accent-strong">{p.title}</a></h2>
+                                    <ProjectStatus status={p.status} />
+                                </div>
+                                <p class="desc mt-2 text-sm leading-relaxed text-muted-foreground">{p.description}</p>
+                                {(p.facets.language.length + p.facets.stack.length) > 0 && (
+                                    <ul class="badges mt-3 flex list-none flex-wrap gap-1.5 p-0" aria-label="Technologies">
+                                        {[...p.facets.language, ...p.facets.stack].map((t) => <li class="badge">{t}</li>)}
+                                    </ul>
+                                )}
+                                <p class="links mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                                    {p.live && <a class="link" href={p.live} rel="noopener noreferrer">Live site</a>}
+                                    {p.repo && <a class="link" href={p.repo} rel="noopener noreferrer">GitHub</a>}
+                                    <a class="link" href={p.href}>Details</a>
+                                    <span class="date ml-auto text-muted-foreground">{formatLaunchDate(p.launchDate)}</span>
+                                </p>
+                            </div>
+                        </article>
+                    </li>
+                ))}
+            </ul>
+            <p id="empty" hidden class="py-12 text-center text-muted-foreground">
+                No projects match. <button type="button" id="clear2" class="underline underline-offset-4">Clear filters</button>
+            </p>
+        </section>
+    </main>
+    <Footer />
+</Layout>
+
+<style is:global>
+    @reference "../../styles/global.css";
+    .chip { @apply inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm transition-colors hover:bg-accent-light; }
+    .chip[aria-pressed="true"] { @apply border-accent-strong bg-accent-light text-accent-strong; }
+    .view-btn { @apply rounded-md border border-border px-2.5 py-1; }
+    .view-btn[aria-pressed="true"] { @apply bg-accent text-accent-foreground; }
+    .badge { @apply rounded border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground; }
+    .link { @apply font-medium text-accent-strong underline-offset-4 hover:underline; }
+    /* Three presentations of the same data */
+    #list[data-view="compact"] { @apply grid-cols-1 md:grid-cols-2 lg:grid-cols-3; }
+    #list[data-view="compact"] .thumb, #list[data-view="compact"] .desc { display: none; }
+    #list[data-view="gallery"] { @apply grid-cols-1 md:grid-cols-2; }
+    #list[data-view="gallery"] .thumb { @apply aspect-[16/10]; }
+    #list[data-view="gallery"] .body { @apply p-6; }
+    #list[data-view="gallery"] h2 { @apply text-2xl; }
+    #list[data-view="explorer"] { @apply gap-0 divide-y divide-border; }
+    #list[data-view="explorer"] .card { @apply rounded-none border-0 bg-transparent shadow-none; }
+    #list[data-view="explorer"] .thumb, #list[data-view="explorer"] .desc { display: none; }
+    #list[data-view="explorer"] .body { @apply flex flex-wrap items-center gap-x-6 gap-y-1 p-3; }
+    #list[data-view="explorer"] .body > * { margin: 0; }
+    #list[data-view="explorer"] .links { @apply ml-auto; }
+</style>
+
+<script>
+    import { matches, parseSelection, serializeSelection } from "@/utils/projectFacets"
+    import type { Selection } from "@/utils/projectFacets"
+
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
+    const items = [...document.querySelectorAll<HTMLElement>(".project")]
+    const chips = [...document.querySelectorAll<HTMLButtonElement>(".chip")]
+    const q = $<HTMLInputElement>("#q")
+    const list = $("#list")
+    const VIEWS = ["compact", "gallery", "explorer"]
+
+    const state = () => {
+        const sel: Selection = {}
+        for (const c of chips) if (c.getAttribute("aria-pressed") === "true") (sel[c.dataset.facet as keyof Selection] ??= []).push(c.dataset.value!)
+        return sel
+    }
+
+    function apply(push = true) {
+        const sel = state(), text = q.value
+        let shown = 0
+        for (const li of items) {
+            const ok = matches(JSON.parse(li.dataset.item!), sel, text)
+            li.hidden = !ok
+            shown += ok ? 1 : 0
+        }
+        $("#shown").textContent = String(shown)
+        $("#empty").hidden = shown > 0
+        const dirty = Object.keys(sel).length > 0 || text.trim() !== ""
+        $("#clear").hidden = !dirty
+        const view = list.dataset.view!
+        const qs = new URLSearchParams(serializeSelection(sel, text))
+        if (view !== "compact") qs.set("view", view)
+        if (push) history.replaceState(null, "", qs.size ? `?${qs}` : location.pathname)
+    }
+
+    function setView(v: string) {
+        list.dataset.view = VIEWS.includes(v) ? v : "compact"
+        document.querySelectorAll(".view-btn").forEach((b) => b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.view === list.dataset.view)))
+    }
+
+    function clear() { chips.forEach((c) => c.setAttribute("aria-pressed", "false")); q.value = ""; apply() }
+
+    const params = new URLSearchParams(location.search)
+    const init = parseSelection(params)
+    for (const c of chips) c.setAttribute("aria-pressed", String(!!init.sel[c.dataset.facet as keyof Selection]?.includes(c.dataset.value!)))
+    q.value = init.q
+    setView(params.get("view") ?? "compact")
+    apply(false)
+
+    chips.forEach((c) => c.addEventListener("click", () => { c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed") !== "true")); apply() }))
+    q.addEventListener("input", () => apply())
+    document.querySelectorAll<HTMLElement>(".view-btn").forEach((b) => b.addEventListener("click", () => { setView(b.dataset.view!); apply() }))
+    $("#clear").addEventListener("click", clear)
+    $("#clear2").addEventListener("click", clear)
+</script>
