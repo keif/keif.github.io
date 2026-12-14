@@ -1,7 +1,7 @@
 ---
 title: "From Localhost to Hetzner: A Love Story in Four Acts"
 pubDatetime: 2025-10-20T02:30:00.000Z
-modDatetime: 2025-10-23T17:15:25.159Z
+modDatetime: 2026-12-14T01:08:40.373Z
 slug: migration-to-hetzner
 featured: true
 draft: false
@@ -14,122 +14,66 @@ tags:
     - Go
     - Cost Optimization
     - VPS
-description: How I became a hosting provider connoisseur by migrating from localhost to Render to Fly.io to Hetzner—all because of a memory-hungry sprite sheet and basic economics.
+description: How the image optimizer API went from localhost to Render to Fly.io to a €5.83 Hetzner VPS, all because of one enormous sprite sheet and some basic arithmetic.
 ---
 
-_Or: How I Became a Hosting Provider Connoisseur Without Meaning To_
+_Or: how I became a hosting provider connoisseur without meaning to._
 
----
+## Act I: localhost
 
-## Act I: The Humble Beginning (localhost)
+It started innocently enough. I built an image optimizer API in Go, put a Next.js frontend on it, and ran it on my laptop while drinking coffee and feeling like a real developer. The app was fast. It cost nothing (well, except the electricity, and the therapy after debugging CORS for the third time).
 
-It all started innocently enough. I built an image optimizer API in Go, slapped together a Next.js frontend, and ran it on my laptop while sipping coffee and feeling like a real developer. Life was simple. The app was fast. The costs were zero (well, except for the electricity bill and the therapy needed after debugging CORS for the third time).
-
-But then came the inevitable question: "Can other people use this?"
+Then came the inevitable question: "Can other people use this?"
 
 Narrator: _They could not use this._
 
----
+## Act II: Render
 
-## Act II: The Render Romance (render.com)
+Render was the easy first answer. Push the repo, get a URL, admire the cute dashboard.
 
-"Deploy to Render!" the internet shouted. "It's free! It's easy! It has a cute dashboard!"
+The catch was memory. The instance had 512MB, and libvips chewing through a big spritesheet wants a LOT more than that. Large files were failing or scraping right up against the limit, and Render's 2GB tier was $25 a month. So I went shopping (the [Render to Fly.io post](/posts/migrating-from-render-to-flyio) has the details).
 
-And it was! For about two weeks. Then I discovered that:
+## Act III: Fly.io
 
-- Free tier goes to sleep after inactivity (rude)
-- Waking up takes 30-60 seconds (very rude)
-- Users don't appreciate waiting a minute to optimize a tiny PNG
+Fly.io promised edge computing, global distribution, and vibes. The deploy was _chef's kiss_. The CLI was lovely. The architecture diagrams in their docs made me feel smart. And 2GB of RAM was plenty.
 
-So I did what any rational developer would do: I panic-searched "fast hosting" at 2 AM and found...
+Until someone fed it a 10,766×9,913 pixel sprite sheet.
 
----
+Fly.io: "Out of memory."
+Me: "But I gave you 2GB!"
+Fly.io: "Yeah, about that..."
 
-## Act III: The Fly.io Fling (fly.io)
+Auto-resizing that thing with libvips, adding padding, then running oxipng over the result needs more than 2GB. oxipng got killed at 619MB of its own, because everything else had already eaten the rest. Who knew? (Everyone who has ever processed images knew.)
 
-Fly.io promised edge computing, global distribution, and vibes. The deployment was _chef's kiss_. The CLI was beautiful. The architecture diagrams in their docs made me feel smart.
+So I bumped the VM to 4GB in `fly.toml` and then looked at what that actually costs:
 
-Everything was perfect until one fateful day when a user uploaded a 10,766×9,913 pixel sprite sheet.
+| Option                 | RAM         | Monthly        |
+| ---------------------- | ----------- | -------------- |
+| Fly.io (what I had)    | 2GB         | ~$12           |
+| Fly.io (what I needed) | 4GB         | ~$24           |
+| Hetzner CX22           | 4GB, 2 vCPU | €5.83 (~$6.50) |
 
-**Fly.io**: "Out of Memory"
-**Me**: "But I gave you 2GB!"
-**Fly.io**: "Yeah, about that..."
+_Record scratch._
 
-Turns out, processing massive images with libvips while auto-resizing and adding padding requires... more than 2GB of RAM. Who knew? (Spoiler: Everyone who's ever processed images knew.)
+I could pay more for less RAM and keep the cool-kids hosting, or pay less for more RAM and do actual DevOps. My wallet made the call.
 
-### The Pricing Revelation
+## Act IV: Hetzner
 
-I looked at upgrading to 4GB of RAM on Fly.io:
+And so began the great migration, from managed cloud utopia to "I own a server now, help." I wrote the migration guide as I went, and it ended up 1,600 lines long (yes, I'm fun at parties).
 
-- **2GB VM**: ~$12/month
-- **4GB VM**: ~$24/month
+The setup is plain: a CX22 in Nuremberg running Ubuntu 22.04, Go 1.22 and libvips, Caddy in front as the reverse proxy, and systemd keeping the API alive. The frontend stayed on GitHub Pages. I never touched it, and it still works.
 
-Then I looked at Hetzner:
+Some things were harder than they should have been:
 
-- **4GB VPS (CX22)**: €5.83/month (~$6.50)
+- `bimg` needs CGO, so you can't build on macOS and yeet the binary at Linux. It has to be built on the server.
+- Caddy needs `/var/log/caddy` to exist before it writes to it. Permissions matter, it turns out.
+- I typed `systemctl` more times than I'd like to admit.
 
-_Record scratch sound_
+And some things were easier than I expected. Caddy got the SSL certificates from Let's Encrypt on its own. Ubuntu 22.04 just worked. And there's a real satisfaction in running `htop` and seeing YOUR processes on YOUR server.
 
-Wait. Let me get this straight. I can pay:
+The whole move took about two hours, including fixing bugs in my own documentation, with about five minutes of downtime while DNS caught up. I hit three bugs on the way: the CGO cross-compile, the Caddy log permissions, and some version variables I'd managed to declare twice.
 
-- **More** for less RAM and keep the cool kids hosting
-- **Less** for more RAM but have to do actual DevOps
-
-My wallet made the decision for me.
-
----
-
-## Act IV: The Hetzner Homecoming (hetzner.com)
-
-And so began the great migration. Armed with a 900-line migration guide (yes, I wrote it myself, yes, I'm fun at parties), I embarked on the journey from managed cloud utopia to "I own a server now, help."
-
-### What I Learned
-
-**Things that were harder than expected:**
-
-- Remembering that `bimg` requires CGO so you can't just build on macOS and yeet the binary to Linux
-- Creating `/var/log/caddy` before Caddy tries to write to it (who knew permissions mattered?)
-- Explaining to myself why I needed to type `systemctl` so many times
-
-**Things that were easier than expected:**
-
-- Caddy automatically getting SSL certificates (thank you, Let's Encrypt overlords)
-- Ubuntu 22.04 just... working
-- The existential satisfaction of running `htop` and seeing YOUR processes on YOUR server
-
-### The Results
-
-**Before (Fly.io):**
-
-- 2GB RAM
-- OOM errors on large images
-- $12/month
-- Cool deployment story at meetups
-
-**After (Hetzner):**
-
-- 4GB RAM (2x!)
-- No OOM errors
-- €5.83/month (~$6.50)
-- Slightly less cool deployment story, significantly cooler AWS bill... wait, wrong cloud
-
-**Savings**: $66/year (that's like... 13 fancy coffees, or 66 regular coffees, or infinite water)
-
----
-
-## The Stack (For the Nerds)
-
-**Frontend**: GitHub Pages
-_Status_: Never touched it, still works, 10/10
-
-**Backend**: Hetzner Cloud CX22
-
-- Ubuntu 22.04 (because I'm basic)
-- Go 1.22 with libvips (for the image magic)
-- Caddy (the reverse proxy that just works™)
-- Systemd (because apparently I run a real server now)
-
-**Deployment Process**:
+Deploying looked like this:
 
 ```bash
 rsync source-code hetzner-server:/tmp/
@@ -142,69 +86,18 @@ systemctl restart image-optimizer
 _Future me reading this_: "Why didn't you just use Docker?"
 _Current me_: "BECAUSE WE'RE ITERATING, OKAY?"
 
----
+(Three days later, I moved it to Docker.)
 
-## Lessons Learned
+## Was it worth it?
 
-1. **Hosting loyalty is a myth** - Use what works, migrate when it doesn't
-2. **Always have 2x the RAM you think you need** - Images are sneaky memory hogs
-3. **Write migration docs DURING migration** - Future you will thank past you
-4. **Managed services are worth it... until they're not** - The line is different for everyone
-5. **Europe has better VPS pricing** - Sorry, American data centers
+I went from 2GB to 4GB, the OOM errors stopped, and the bill went from $12 to €5.83. That's about $66 a year, or 13 fancy coffees, or 66 regular ones.
 
----
+The money isn't really the lesson, though. Hosting loyalty is a myth - use what works, and move when it stops working. Managed services are worth paying for right up until they aren't, and that line sits somewhere different for everyone. Mine moved the day one sprite sheet needed more RAM than I wanted to rent from someone with a nicer CLI.
 
-## What's Next?
+And if you're processing images, buy more RAM than you think you need. That's not a suggestion, it's a warning from someone who learned it the hard way.
 
-Now that I'm no longer hemorrhaging money on RAM I don't have, I can focus on the important things:
+If you want every systemd command I ran, the [migration guide is on GitHub](https://github.com/keif/image-optimizer/blob/169b660/HETZNER_MIGRATION.md).
 
-- [ ] Actually use the extra 2GB of RAM
-- [ ] Write more blog posts about migrations (kidding)
-- [ ] Build features instead of moving servers
-- [ ] Resist the urge to migrate to another provider just for fun
-- [ ] Set up monitoring before something breaks
+_P.S. If I ever write "From Hetzner to [X]", someone please stage an intervention._
 
----
-
-## The Real Moral of the Story
-
-Sometimes the best solution isn't the shiniest one. Sometimes it's the boring VPS from a German company you've never heard of that just quietly works and costs half as much.
-
-Also, if you're processing images: **buy more RAM than you think you need**. This is not a suggestion. This is a warning from someone who learned the hard way.
-
----
-
-## Acknowledgments
-
-- **Fly.io**: Thanks for the good times and the fancy CLI
-- **Render.com**: You tried, buddy
-- **Localhost**: You'll always be my first
-- **Hetzner**: Welcome to the family
-- **Let's Encrypt**: You're doing the lord's work
-- **The 10,766×9,913 pixel sprite**: You monster
-
----
-
-_P.S. - If you're reading this in 2026 and I've migrated again, no you didn't._
-
-_P.P.S. - If I ever write "From Hetzner to [X]", someone please stage an intervention._
-
----
-
-**Technical specs for the curious:**
-
-- **Migration time**: ~2 hours (including fixing my own documentation bugs)
-- **Downtime**: ~5 minutes (DNS propagation)
-- **Lines of migration docs**: 900+
-- **Bugs encountered**: 3 (CGO cross-compilation, log permissions, missing version variables)
-- **Coffees consumed**: Yes
-
----
-
-_Want to see the migration guide? It's [probably on GitHub](https://github.com) with more systemd commands than anyone should ever need._
-
-_Have your own hosting horror story? I'd love to hear it. Misery loves company._
-
----
-
-**Update 2025-10-20**: It's been 3 hours since migration. No OOM errors. Living the dream.
+**Update 2025-10-20**: It's been 3 hours since the migration. No OOM errors. Living the dream.
