@@ -169,7 +169,7 @@ PUBLIC_GOOGLE_SITE_VERIFICATION=your-google-site-verification-value
 # Self-hosted Umami (optional). Both must be set, and it only loads in production builds.
 PUBLIC_UMAMI_HOST=https://analytics.example.com   # base URL, no trailing slash
 PUBLIC_UMAMI_WEBSITE_ID=your-umami-website-id
-PUBLIC_UMAMI_SCRIPT_NAME=crumbs.js                # optional tracker file name, defaults to crumbs.js
+PUBLIC_UMAMI_SCRIPT_NAME=script.js                # optional tracker file name, defaults to script.js
 ```
 
 For the GitHub Pages deploy, set `PUBLIC_UMAMI_HOST` and `PUBLIC_UMAMI_WEBSITE_ID` (and optionally
