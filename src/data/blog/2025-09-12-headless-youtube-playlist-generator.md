@@ -2,7 +2,7 @@
 title: Building a Headless YouTube Playlist Generator with OAuth and Quota Management
 author: Keith Baker
 pubDatetime: 2025-09-11T19:32:00.000Z
-modDatetime: 2026-01-28T19:00:00.928Z
+modDatetime: 2026-12-14T21:18:14.931Z
 slug: headless-youtube-playlist-generator
 featured: false
 tags:
@@ -18,59 +18,45 @@ description: How I built a CLI tool to create YouTube playlists from my subscrip
 image: ""
 ---
 
-> **Brief update:** this has fallen by the wayside (as side projects often do). The whole purpose of this was to "give me something new to listen to" while I work, and since I started this, I was invited to a group for 1001 albums to listen to before you die (via [1001 Albums Generator](https://1001albumsgenerator.com/)). As I joined the group late, I've been listening to a LOT of albums during the day (and night), but once I'm caught up, I'll come back and work on ironing more of this out.
+> Brief update: this has fallen by the wayside (as side projects often do). The whole purpose of this was to "give me something new to listen to" while I work, and since I started this, I was invited to a group for 1001 albums to listen to before you die (via [1001 Albums Generator](https://1001albumsgenerator.com/)). As I joined the group late, I've been listening to a LOT of albums during the day (and night), but once I'm caught up, I'll come back and work on ironing more of this out.
 
-> **TL;DR**: I built a CLI tool that creates YouTube playlists from your subscriptions without a frontend. It uses OAuth, respects API quota, handles caching and retries, and works great as a cron job. [Source code on GitHub](https://github.com/keif/playlist-from-subs).
+I'm subscribed to _too many_ YouTube channels, and I wanted a simple way to keep up with new videos while I work: a personal channel of new(ish) uploads from the creators I actually care about. YouTube's feed couldn't keep up, and building playlists by hand was a tedious mess. So I built a headless CLI tool that turns my recent subscriptions into an actual playlist. The [source is on GitHub](https://github.com/keif/playlist-from-subs).
 
-As someone subscribed to _too many_ YouTube channels, I wanted a simple way to keep up with new content while I worked—a reliable, personal channel of new(ish) videos from the creators I actually care about. YouTube's feed couldn't keep up, and manual playlisting was a tedious mess. So I built a headless CLI tool that turns my recent subscriptions into an actual playlist, with intelligent caching and quota-aware design.
+## The Problem
 
-## The Problem: YouTube's Subscription Overload
+I feel like my kids reflect the modern YouTube user - subscribed to dozens or hundreds of channels. The algorithm-driven feed doesn't reliably show everything new, especially from smaller creators. I wanted something that would fetch recent uploads from all my subscriptions, filter them by duration and type, keep a playlist up to date, and run unattended on a schedule.
 
-I feel like my kids reflect the modern YouTube users - subscribed to dozens or hundreds of channels. The platform's algorithm-driven feed doesn't reliably show all new content, especially from smaller creators. I needed a system that could:
+And it had to do that inside YouTube's API quota, which is only 10,000 units a day (as of publishing).
 
-- Automatically fetch recent uploads from all my subscriptions
-- Filter content based on my preferences (duration, content type)
-- Create and maintain a curated playlist
-- Run unattended as a scheduled job
-- Minimize YouTube API quota usage (the daily limit is **only 10,000 units**) _as of publish/edit date._
+## The Quota Math
 
-## Understanding YouTube's Data API v3
+The YouTube Data API v3 is decent, but its [quota costs](https://developers.google.com/youtube/v3/determine_quota_cost) shape everything:
 
-The YouTube Data API v3 is decent but has strict [quota limitations](https://developers.google.com/youtube/v3/determine_quota_cost). Each operation consumes "quota units":
-
-### Key Endpoints and Their Costs
-
-```json
+```jsonc
 {
     "subscriptions.list": 1, // Get user subscriptions
     "channels.list": 1, // Get channel details
     "playlistItems.list": 1, // List playlist contents
     "videos.list": 1, // Get video metadata
     "playlistItems.insert": 50, // Add video to playlist
-    "search.list": 100 // Search for videos (expensive!)
+    "search.list": 100, // Search for videos (expensive!)
 }
 ```
 
-Here's the problem: poorly implementated solutions burn through that 10,000 limit _fast_. My first version hit the quota in about 20 minutes.
+A poorly implemented solution burns through 10,000 units _fast_. My first version hit the quota in about 20 minutes.
 
-### The Expensive Operations
+Using `search.list` to find recent videos costs 100 units a call, which isn't sustainable. Instead the tool walks the cheap endpoints:
 
-Using `search.list` to find recent videos? That's 100 units per call. Unsustainable. I needed a smarter approach:
+1. `subscriptions.list` gets the subscribed channels, 1 unit per ~50 channels.
+2. `channels.list` gets each channel's "uploads" playlist ID, 1 unit per ~50 channels.
+3. `playlistItems.list` reads recent videos from those uploads playlists, 1 unit per ~50 videos.
+4. `videos.list` fetches video details in batches, 1 unit per ~50 videos.
 
-1. Use `subscriptions.list` to get all subscribed channels (1 unit per ~50 channels)
-2. Extract each channel's "uploads playlist ID" via `channels.list` (1 unit per ~50 channels)
-3. Fetch recent videos from uploads playlists via `playlistItems.list` (1 unit per ~50 videos)
-4. Batch video details through `videos.list` (1 unit per ~50 videos)
+That cut quota use by roughly 98% compared to searching.
 
-This approach reduced quota consumption by **approximately 98%** compared to search-based methods.
+## OAuth for a Tool Nobody Watches
 
-## OAuth Flow with Refresh Tokens and Caching
-
-YouTube API access requires OAuth 2.0 authentication. For a headless tool that runs on cron schedules, the authentication flow needed to be robust and automatic.
-
-### Initial Authentication
-
-The first-time setup requires user interaction:
+The API needs OAuth 2.0, and a tool that runs from cron can't stop and ask for a login every time. The first run is interactive. After that, the saved token gets refreshed automatically:
 
 ```python
 def get_authenticated_service():
@@ -93,9 +79,7 @@ def get_authenticated_service():
 
 _note: these snippets may get out-of-sync versus their github equivalents. Apologies if this gets out-of-date!_
 
-### Handling Refresh Token Expiration
-
-Google's refresh tokens can expire after extended periods of inactivity or if the user changes their password. The authentication module gracefully handles this:
+Google's refresh tokens can also expire, after a long stretch of inactivity or a password change. When that happens, the tool falls back to the interactive flow and saves the new credentials:
 
 ```python
 # If refresh fails, fall back to interactive flow
@@ -110,23 +94,11 @@ with open(TOKEN_FILE, "wb") as token:
     pickle.dump(creds, token)
 ```
 
-### Security Considerations
+Tokens are stored locally with Python's `pickle`. If this ever became a real deployment, I'd want encrypted token storage, a proper secrets manager, and token rotation...but I'm not 100% on the future of this project being more than a `cli` project.
 
-The implementation stores tokens locally using Python's `pickle` module. For a future production deployment, I need to consider:
+## Making Every Unit Count
 
-- Encrypting stored tokens
-- Using cloud-based secret management
-- Implementing token rotation policies
-
-…but I'm not 100% on the future of this project being more than a `cli` project.
-
-## Intelligent Quota Management
-
-With only 10,000 quota units per day, every API call needed to be optimized and tracked.
-
-### Real-Time Quota Tracking
-
-Every API call is automatically instrumented:
+Every API call is counted, so I can see where the quota goes:
 
 ```python
 def track_api_call(method_name: str) -> None:
@@ -136,11 +108,7 @@ def track_api_call(method_name: str) -> None:
     logger.debug(f"API call tracked: {method_name} (count: {api_call_counter[method_name]})")
 ```
 
-This creates a real-time log of API usage patterns.
-
-### Batching Strategy
-
-The most significant optimization I ran into, was implementing proper batching:
+The biggest win was batching. `videos.list` takes up to 50 IDs per call:
 
 ```python
 def _get_videos_details(self, video_ids: List[str]) -> Dict[str, Dict[str, Any]]:
@@ -162,15 +130,9 @@ def _get_videos_details(self, video_ids: List[str]) -> Dict[str, Dict[str, Any]]
         # Process batch results...
 ```
 
-This approach reduced video detail fetching from potentially hundreds of API calls to just a few batched requests. Yes, this took a few days of me burning through 10,000 units and waiting until I created a dummy data set to test against.
+That turned potentially hundreds of calls into a handful. Yes, figuring this out took a few days of me burning through 10,000 units and waiting, until I made a dummy data set to test against.
 
-### Caching Strategy
-
-Multiple caching layers to avoid redundant API calls:
-
-1. **Playlist Content Cache**: Existing playlist contents are cached for 12 hours
-2. **Processed Video Cache**: Maintains a persistent list of previously processed videos
-3. **Duplicate Detection**: Pre-filters videos already in the playlist before attempting insertion
+Caching does the rest. The playlist's current contents are cached on disk for 12 hours, a persistent list remembers which videos were already processed, and anything already in the playlist is filtered out before the tool tries to insert it:
 
 ```python
 def fetch_existing_playlist_items(self, playlist_id: str) -> Set[str]:
@@ -188,11 +150,9 @@ def fetch_existing_playlist_items(self, playlist_id: str) -> Set[str]:
     # ... API call and cache update
 ```
 
-## Retry Logic and CLI Design
+## When Calls Fail
 
-### Error Handling
-
-YouTube API calls fail for all sorts of reasons: quota exceeded, network timeouts, temporary service hiccups. Here's how I handle it:
+API calls fail for all sorts of reasons: quota exceeded, network timeouts, temporary hiccups. The tool retries once, and if the quota is gone it stops and says when to try again (the quota resets at midnight Pacific):
 
 ```python
 def _get_videos_details_batch(self, video_ids: List[str]) -> Dict[str, Dict[str, Any]]:
@@ -214,11 +174,7 @@ def _get_videos_details_batch(self, video_ids: List[str]) -> Dict[str, Dict[str,
                 continue
 ```
 
-When quota limits are hit, the system gracefully terminates and provides clear instructions to the user.
-
-### CLI Flags and User Experience
-
-For a headless tool, the command-line interface needed to be both powerful and intuitive:
+## The CLI
 
 ```bash
 # Basic operation
@@ -231,81 +187,29 @@ python -m yt_sub_playlist --dry-run --verbose
 python -m yt_sub_playlist --limit 20 --report output.csv
 ```
 
-Key UX decisions:
-
-- **Dry-run mode** for safe testing without API quota consumption
-- **Verbose logging** for debugging and monitoring
-- **CSV reporting** for analyzing processed videos
-- **Limit flags** for quota-conscious operation
+`--dry-run` shows what would be added without inserting anything, so it skips the 50-unit inserts. `--verbose` is for debugging, `--report` writes a CSV of what was processed, and `--limit` caps how much one run can do.
 
 I am very much a sucker for `dry-run` integration in my scripts. Sometimes, it's nice to verify and not assume, y'know?
 
-### Shell Script Wrappers
-
-To simplify common operations, the project includes convenience scripts:
+There are shell wrappers too. `run.sh` is the one cron calls: it changes to the project directory, activates the virtualenv if there is one, and appends each run to a log:
 
 ```bash
-#!/bin/bash
-# dryrun.sh - Safe testing
-cd "$(dirname "$0")/../.." || exit 1
-python -m yt_sub_playlist --dry-run --verbose --report "reports/dryrun_$(date +%Y%m%d_%H%M%S).csv"
+cd "$PROJECT_DIR"
 
-#!/bin/bash
-# run.sh - Production execution
-cd "$(dirname "$0")/../.." || exit 1
-python -m yt_sub_playlist --report "reports/videos_added_$(date +%Y%m%d_%H%M%S).csv"
+if [ -d "venv" ]; then
+    source venv/bin/activate
+fi
+
+if python -m yt_sub_playlist "$@" >> "$LOG_FILE" 2>&1; then
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - Sync completed successfully" >> "$LOG_FILE"
+fi
 ```
 
-These scripts handle common patterns and provide consistent logging/reporting.
+`dryrun.sh` runs the same thing with `--dry-run --verbose`.
 
-## What I Learned
+## The Numbers
 
-### 1. Quota is a Design Constraint, Not an Afterthought
-
-Most database apps don't worry about read quotas. API-based tools? Quota _is_ the constraint. Every feature decision needs to consider it.
-
-You can't optimize what you can't measure — so I tracked quota from day one.
-
-### 2. Caching Isn't About Speed Here
-
-With API quotas, caching is about feasibility. A cache miss doesn't just slow things down — it could blow your entire daily quota.
-
-Design your cache invalidation around API economics, not just data freshness.
-
-### 3. Surface Platform Errors Clearly
-
-YouTube's quota errors tell you exactly when to retry: "wait until 12AM Pacific." The app surfaces this immediately:
-
-```python
-if e.resp.status == 403 and "quotaExceeded" in str(e):
-    self.quota_exceeded = True
-    logger.error("YouTube API quota exceeded. Try again after 12AM Pacific Time.")
-```
-
-### 4. Batching Changes Everything
-
-Individual API calls vs. batched? Often a 50x difference in quota consumption. Always batch when you can.
-
-API patterns that work fine for small datasets can be catastrophically expensive at scale.
-
-### 5. Logs Are Your UI
-
-Without a GUI, logs and reports _are_ the interface. Invest in:
-
-- Clear, actionable error messages
-- Progress indicators for long-running operations
-- Comprehensive reporting for post-run analysis
-- Structured logging for operational monitoring
-
-## Real-World Performance
-
-After optimization, typical runs show dramatic improvements:
-
-- **Before optimization**: ~8,000-9,000 quota units per run
-- **After optimization**: ~500-1,000 quota units per run
-- **Quota reduction**: 85-90%
-
-A sample quota report:
+A typical run used to cost about 8,000-9,000 units. After batching and caching, it's about 500-1,000, an 85-90% cut. Inserts are what's left, at 50 units each, so a run that adds a lot of videos costs more. Here's one that added 45:
 
 _yes, I asked AI to find me emojis to add! I like them in reports/logs_
 
@@ -321,32 +225,18 @@ playlists.list           :   1 calls ×  1 units =    1 units
 🔢 Total Estimated Usage: 2289 / 10000 units
 ```
 
-## The Result
+Everything except the inserts came to 39 units.
 
-The system runs on cron, processing hundreds of subscription channels while staying well within YouTube's quota limits. Been running for months now, automatically maintaining a playlist of recent content filtered by my preferences.
+## What I Learned
 
-What it looks like:
+For an API-based tool, quota _is_ the design constraint. Every feature decision has to account for it, and you can't optimize what you don't measure, so I tracked it from day one.
 
-- Modular Python package with clear separation of concerns
-- Configuration via environment variables
-- Multiple interfaces: direct Python import, CLI, shell scripts
-- Production-ready logging and monitoring
-- Quota-aware design throughout
+Caching here decides whether the tool can run at all. One careless cache miss can eat a whole day's quota, so cache invalidation is designed around API costs as much as data freshness.
 
-## Contributing and Source Code
+Batch whenever the API allows it. One call for 50 videos instead of 50 calls is a 50x difference in quota. Patterns that are fine on a small dataset get very expensive at scale.
 
-The complete source code is available on GitHub: [yt-sub-playlist](https://github.com/keif/playlist-from-subs)
+And without a GUI, logs and reports _are_ the interface. Clear error messages, progress output for long runs, and a report at the end matter more than they would in an app with a screen.
 
-Areas where contributions would be welcome:
+## Source
 
-- Web dashboard for non-technical users
-- Advanced filtering rules (regex patterns, custom criteria)
-- Multiple playlist targets and cleanup features
-- Docker containerization
-- Integration with other platforms (Plex, Jellyfin, etc.)
-
----
-
-The main takeaway? With careful API design and quota management, you can build powerful automation tools that work within platform constraints. Treat API quotas as a fundamental architectural constraint from the start, not something you bolt on later.
-
-If you're building your own quota-limited API tools: track everything, cache aggressively, and batch operations whenever possible.
+The code is on GitHub at [keif/playlist-from-subs](https://github.com/keif/playlist-from-subs). Since this post went up, it's picked up a web dashboard (September 2025) and Docker and Fly.io deploy docs (June 2026). I'd still welcome help with filtering rules (regex patterns, custom criteria), multiple target playlists and cleanup, and integration with platforms like Plex and Jellyfin.
