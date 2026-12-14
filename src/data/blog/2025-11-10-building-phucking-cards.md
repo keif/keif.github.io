@@ -1,7 +1,7 @@
 ---
 title: Building a Real-Time Multiplayer Card Game (and Fixing the Weird Bugs)
 pubDatetime: 2025-11-10T21:33:00.000Z
-modDatetime: 2025-11-11T15:43:05.194Z
+modDatetime: 2026-12-14T06:56:32.467Z
 slug: building-phucking-cards
 featured: true
 draft: false
@@ -22,42 +22,13 @@ So back during Covid - everyone got into online gaming. My friends and I played 
 
 ## The Stack
 
-**Backend:**
-
-- [Express.js](https://expressjs.com/) for HTTP routes
-- [Socket.IO](https://socket.io/) for real-time communication
-- [Redis](https://redis.io/) for session storage and to expand the card management.
-- [TypeScript](https://www.typescriptlang.org/) everywhere
-- [Winston](https://github.com/winstonjs/winston) for structured logging
-
-**Frontend:**
-
-- [React](https://react.dev/) 18 with TypeScript
-- Socket.IO client
-- [React DnD](https://react-dnd.github.io/react-dnd/about) (drag-and-drop for desktop)
-- React DnD Touch Backend (mobile support)
-- [Vite](https://vite.dev/) for bundling
-
-**Infrastructure:**
-
-- Deployed on [DigtialOcean](https://m.do.co/c/b5d5d06893a2)
-- [nginx](https://nginx.org/) for reverse proxy
-- [GoatCounter](https://www.goatcounter.com/) for privacy-friendly analytics
+The backend is [Express](https://expressjs.com/) for HTTP routes, [Socket.IO](https://socket.io/) for real-time communication, [Redis](https://redis.io/) for sessions and the card library, and [Winston](https://github.com/winstonjs/winston) for structured logging. The frontend is [React](https://react.dev/) 18 with the Socket.IO client, [React DnD](https://react-dnd.github.io/react-dnd/about) for drag-and-drop (with its touch backend for mobile), and [Vite](https://vite.dev/) for bundling. It's [TypeScript](https://www.typescriptlang.org/) everywhere. It runs on [DigitalOcean](https://m.do.co/c/b5d5d06893a2) behind [nginx](https://nginx.org/), with [GoatCounter](https://www.goatcounter.com/) for privacy-friendly analytics.
 
 ## How It Works
 
-### Real-Time Architecture
+Game state lives in memory on the server. Each game is an instance of a `Game` class that tracks the player hands (10 cards by default, configurable), the current question card, the submitted answers, the round timer, whose turn it is to judge, and the scores.
 
-The game state lives in memory on the server. Each game has a `Game` class instance that manages:
-
-- Player hands (10-11 cards each - depending on game configuration)
-- Current question card
-- Submitted answer cards
-- Round timer (configurable)
-- Judge rotation
-- Score tracking
-
-When anything changes, [Socket.IO broadcasts updates](https://github.com/keif/cards-against-humanity/blob/79a3be5869c251520619de42357cb88edc7e978f/server/src/index.ts#L363) to all players in that game room:
+When anything changes, [Socket.IO broadcasts an update](https://github.com/keif/cards-against-humanity/blob/79a3be5869c251520619de42357cb88edc7e978f/server/src/index.ts#L363) to everyone in that game's room:
 
 ```typescript
 socket.on("playCard", async (partyCode, cardID) => {
@@ -69,27 +40,19 @@ socket.on("playCard", async (partyCode, cardID) => {
 });
 ```
 
-Sessions persist in Redis, so players can refresh without losing their spot.
+Sessions live in Redis, so players can refresh without losing their spot.
 
-### The Question/Answer Flow
-
-1. One player is randomly selected as judge
-2. Judge sees a question card (e.g., "What helps Obama unwind? **\_**")
-3. Other players submit answer cards from their hand
-4. When all answers are in (or timer expires), judge picks a winner
-5. Winner gets a point, judge role rotates, new round starts
+A round goes like this. One player is the judge, and the role rotates through the players in order. The judge reveals a question card (e.g., "What helps Obama unwind? \_\_\_\_"), and everyone else plays answer cards from their hand. When all the answers are in, or the timer runs out, the judge picks a winner. The winner gets a point, the judge role moves on, and the next round starts.
 
 Simple game loop. Lots of edge cases.
 
 ## The Bugs That Taught Me Things
 
-### Bug 1: Timeout State Never Propagated
+### The timeout that never arrived
 
-**Problem:** Round timer would expire, but clients never saw the state transition to "judge selection." Backend logs showed correct state changes, but Socket.IO events weren't reaching clients.
+The round timer would expire, but clients never moved on to judge selection. The backend logs showed the state changing correctly, but the Socket.IO events weren't reaching anyone.
 
-**Root cause:**
-
-The game creates a `roundFinishedNotifier` callback on initialization to emit Socket.IO events when the round ends. But `getLobbyState()` gets called every time a client connects, and each call created a new callback... which overwrote nothing because the game instance already had its original callback from construction.
+The game gets a `roundFinishedNotifier` callback when it's created, and that callback is what emits the Socket.IO event when a round ends. `getLobbyState()` runs every time a client connects and is handed a fresh callback, but it never did anything with it. The game kept the one it was built with:
 
 ```typescript
 // This runs once when game is created
@@ -97,18 +60,16 @@ new Game(partyCode, roundLength, (success, message) => {
     io.to(partyCode).emit("newGameState");
 });
 
-// This runs on EVERY client connection, but does nothing
+// This runs on EVERY client connection, but the callback is ignored
 // because the game already has its callback set
 getLobbyState(partyCode, sessionID, (success, message) => {
     io.to(partyCode).emit("newGameState"); // Never registered!
 });
 ```
 
-Only the first connected client's callback worked. Everyone else got silence.
+Only the first client's callback ever worked. Everyone else got silence.
 
-**Fix:**
-
-Added a `setRoundFinishedNotifier()` method to dynamically update the callback:
+The fix was a `setRoundFinishedNotifier()` method, called on every connection, so the game always has the latest callback:
 
 ```typescript
 // In Game class
@@ -120,17 +81,13 @@ setRoundFinishedNotifier(cb: CallbackType): void {
 existingGame.setRoundFinishedNotifier(cb);
 ```
 
-Now every connection refreshes the callback, ensuring the latest Socket.IO context is always used.
+When a long-lived object holds a callback, give it a way to update that callback instead of setting it once at construction.
 
-**Lesson learned:** When dealing with callbacks in long-lived objects, explicit update methods beat "set once at construction."
+### Taps that did nothing
 
-### Bug 2: Mobile Users Couldn't Select Cards
+On mobile, you could swipe through your cards fine, but tapping one to select it did nothing. Desktop drag-and-drop worked. Mobile tap? Dead.
 
-**Problem:** On mobile, users could swipe through their cards (carousel worked fine) but tapping to select did nothing. Desktop drag-and-drop worked. Mobile tap? Dead.
-
-**Root cause:**
-
-React DnD Touch Backend has a `delayTouchStart` option. It was set to 200ms:
+React DnD's touch backend has a `delayTouchStart` option, and it was set to 200ms:
 
 ```typescript
 export const touchBackendOptions = {
@@ -139,11 +96,7 @@ export const touchBackendOptions = {
 };
 ```
 
-The delay exists to distinguish between taps and drags. But 200ms is long enough to break tap recognition entirely. Taps were getting swallowed.
-
-**Fix:**
-
-Removed the delay, increased the movement threshold:
+The delay is there to tell taps from drags, but 200ms was enough to swallow taps entirely. I removed the delay and doubled the movement threshold instead:
 
 ```typescript
 export const touchBackendOptions = {
@@ -152,17 +105,9 @@ export const touchBackendOptions = {
 };
 ```
 
-Now taps register instantly. Drags still work if you move >10px. Much better UX.
+Now taps register instantly, and moving more than 10px still starts a drag. Defaults aren't always right, and mobile gestures need tuning.
 
-**Lesson learned:** Default config values aren't always right. Mobile gesture recognition requires tuning.
-
-### Bug 3: Mobile Players Got Wrong Instructions
-
-After fixing tap recognition, mobile users still didn't know they could tap. Instructions said "Choose one card" (desktop language) instead of "Tap a card" (mobile language).
-
-**Fix:**
-
-Added device detection and conditional messaging:
+Even then, mobile players didn't know they could tap, because the instructions said "Choose one Card." So the wording now depends on the device:
 
 ```typescript
 if (isTouchDevice) {
@@ -174,15 +119,11 @@ if (isTouchDevice) {
 
 Small change, big clarity improvement.
 
-**Lesson learned:** Instructions matter. Device-appropriate language improves discoverability.
+## Features Worth Mentioning
 
-## The Features Worth Mentioning
+### Round timers with partial submissions
 
-### Round Timers with Partial Submissions
-
-When the timer expires, the judge can still pick from whatever cards were submitted. No penalty for slow players — game just moves forward.
-
-Implementation required careful state management:
+When the timer runs out, the judge picks from whatever was submitted. Slow players aren't penalized, and the game keeps moving:
 
 ```typescript
 if (round.otherPlayerCards && round.otherPlayerCards.length > 0) {
@@ -195,48 +136,40 @@ if (round.otherPlayerCards && round.otherPlayerCards.length > 0) {
 }
 ```
 
-This prevents games from stalling when one player goes AFK.
+That keeps one AFK player from stalling the whole game.
 
-### User-Submitted Cards
+### User-submitted cards
 
-Players can submit their own cards. They go into a moderation queue. Moderators (authenticated via admin key, currently) can approve/reject with reasons.
+Players can submit their own cards, which go into a moderation queue. Moderators (authenticated via admin key, currently) approve or reject them with a reason, and other players can vote on pending cards.
 
-Cards are stored in Redis with vote tracking:
+Cards are Redis hashes (`card:{id}`). A vote goes into a set of session IDs for that card, so each session counts once, and the totals feed sorted sets that let moderators sort the queue:
 
 ```typescript
-// Store card
-await redis.hset(`card:${cardId}`, {
-    text: sanitizedText,
-    type: cardType,
-    status: "pending",
-    submitter: sessionId,
-    timestamp: Date.now(),
-});
+// Add new vote
+await this.redis.sadd(`vote:${cardId}:${voteType}`, sessionId);
 
-// Track vote
-await redis.hincrby(`card:${cardId}:votes`, "upvotes", 1);
+// Update sort by upvotes
+pipeline.zadd("cards:pending:by_upvotes", stats.upvotes, cardId);
 ```
 
-Moderation includes spam detection (checks for similar recent submissions) and rate limiting (10 cards per hour per session).
+Submissions are rate limited to 10 per hour per session, with spam and duplicate detection on top.
 
-### Special Game Modes
+### House rules
 
 Once I had the core game locked down and most of the issues worked through - I added optional rule variations I found online (h/t to [GameRules.com](https://gamerules.com/rules/cards-against-humanity-card-game/)):
 
-- **Rebooting the Universe:** Trade a point for a completely new hand
-- **Packing Heat:** Draw extra cards, keep your favorite
-- **Happy Ending:** Final round is a "Make a Haiku" card
-- **Never Have I Ever:** Discard cards you don't understand (broadcasts shame notification to all players)
-- **God is Dead:** Everyone votes, no single judge
-- **Survival of the Fittest:** Elimination voting until one card remains
+- Rebooting the Universe: trade a point for a completely new hand
+- Packing Heat: draw an extra card before multi-answer questions
+- Happy Ending: the final round is a "Make a Haiku" card
+- Never Have I Ever: discard cards you don't understand (and everyone gets a shame notification)
+- God is Dead: everyone votes, no single judge
+- Survival of the Fittest: elimination voting until one card remains
 
-These let the user configure the game to their liking. Future enhancements may allow further configuration (like if you don't want a point deducted).
+These let you set the game up how you like. Future enhancements may allow further configuration (like if you don't want a point deducted).
 
-## Technical Decisions That Paid Off
+## Decisions That Paid Off
 
-### TypeScript Everywhere
-
-Using TypeScript on both frontend and backend meant shared type definitions:
+TypeScript on both ends meant shared type definitions:
 
 ```typescript
 // Shared types
@@ -249,11 +182,9 @@ export interface RoundInterface {
 }
 ```
 
-Refactoring was safer. IDE autocomplete worked everywhere. Type mismatches got caught at compile time instead of runtime.
+Refactoring was safer, autocomplete worked everywhere, and type mismatches got caught at compile time instead of in a live game.
 
-### Redis for Sessions
-
-Express-session + Redis gave persistent sessions with minimal setup:
+Sessions use express-session with a Redis store:
 
 ```typescript
 app.use(
@@ -262,16 +193,14 @@ app.use(
         secret: process.env.SESSION_SECRET,
         resave: false,
         saveUninitialized: false,
-        cookie: { maxAge: 24 * 60 * 60 * 1000 },
+        cookie: { maxAge: 6 * 60 * 60 * 1000 }, // 6 hours
     })
 );
 ```
 
-Sessions survive server restarts. Players can refresh without losing their game state. This was a HUGE win and lesson for my mental mind.
+Sessions survive server restarts, and players can refresh without losing their place. This was a HUGE win and lesson for my mental mind.
 
-### Socket.IO Rooms
-
-Each game gets its own Socket.IO room. Broadcasting updates is simple:
+And each game gets its own Socket.IO room, so broadcasting is simple:
 
 ```typescript
 // Join room when entering game
@@ -284,39 +213,19 @@ io.to(partyCode).emit("newGameState");
 socket.to(partyCode).emit("playerJoined", { name });
 ```
 
-No manual filtering required. Socket.IO handles the room membership.
+No manual filtering. Socket.IO handles who's in the room.
 
-## Performance Observations
+## Performance
 
-With 10-15 concurrent games (30-60 players), server load stays minimal:
-
-- **CPU:** ~5-10% (single DigitalOcean droplet)
-- **Memory:** ~150-200 MB
-- **Redis:** ~50 MB (sessions + card data)
-
-Socket.IO scales well for this use case. The in-memory game state is fast enough.
+With 10-15 games going at once (30-60 players), the server barely notices: about 5-10% CPU on a single DigitalOcean droplet, 150-200 MB of memory, and about 50 MB in Redis for sessions and card data. Socket.IO handles this fine, and in-memory game state is plenty fast.
 
 ## What I'd Do Differently
 
-### State Persistence
+Games only live in memory, so a server restart loses every active game. That hasn't been a real problem (games run 15-30 minutes, and deploys are rare now that it's launched), but proper persistence would be better. I considered keeping full game state in Redis, which adds complexity, and SQLite snapshots, which are good for recovery but not real-time. I went with ephemeral for simplicity. Trade-off accepted. It's a free personal project, I'm not getting paid for it!
 
-Games live only in memory. Server restart = all active games lost. This hasn't been a real problem (games are 15-30 minutes, deployments are rare after the initial launch), but proper state persistence would be better.
+I built desktop-first and added mobile later, which is where the touch bugs came from. Starting from mobile constraints would have avoided them.
 
-Options I considered:
-
-- Redis for full game state (adds complexity)
-- SQLite snapshots (good for recovery, not real-time)
-- Accept ephemeral state (current approach)
-
-Went with ephemeral for simplicity. Trade-off accepted. It's a free personal project, I'm not getting paid for it!
-
-### Mobile-First Development
-
-Built desktop-first, added mobile support later. This led to the touch event bugs. Starting with mobile constraints would have avoided them.
-
-### Better Test Coverage for Real-Time Events
-
-Testing Socket.IO event flows is annoying:
+And testing Socket.IO event flows is annoying. Mocking the socket works:
 
 ```typescript
 // Mock Socket.IO in tests
@@ -327,24 +236,18 @@ const mockSocket = {
 };
 ```
 
-That works, but feels brittle. End-to-end tests with real Socket.IO connections would catch more issues.
+But it feels brittle. End-to-end tests with real Socket.IO connections would catch more.
 
 ## What I Learned
 
-**Callbacks in long-lived objects need explicit update mechanisms.** Don't assume "set once at construction" will work when clients connect/disconnect.
+Real-time debugging is harder than REST debugging. Events fire asynchronously, timing matters, and the logs need structured context to make sense of any of it.
 
-**Mobile gesture libraries require tuning.** Default configs optimize for different use cases than yours.
+User-submitted content needs moderation. Even in a silly card game, spam happens, and rate limiting and duplicate detection are table stakes (☞ﾟヮﾟ)☞.
 
-**Real-time debugging is harder than REST debugging.** Events fire asynchronously. Timing matters. Logs need structured context.
-
-**User-submitted content needs moderation.** Even in a silly card game, spam happens. Rate limiting and similarity detection are table stakes (☞ﾟヮﾟ)☞.
-
-**Small UX improvements compound.** Device-specific instructions, timeout notifications, visual feedback — each one minor, together they make the experience usable.
+And small UX fixes add up. Device-specific instructions, timeout notices, visual feedback: each one is minor, but together they make the game usable.
 
 ## Try It
 
-[Phucking Cards](https://phuckingcards.com) is live and free. No ads, no login, no tracking beyond basic analytics.
+[Phucking Cards](https://phuckingcards.com) is live and free. No ads, no login, no tracking beyond basic analytics. Create a game, share the party code, and play with friends.
 
-Create a game, share the party code, play with friends.
-
-[Source code is public](http://github.com/keif/cards-against-humanity/).
+The [source code is public](https://github.com/keif/cards-against-humanity/).
