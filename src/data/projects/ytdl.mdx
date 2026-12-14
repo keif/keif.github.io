@@ -19,6 +19,13 @@ launchDate: 2026-06-24
 status: ["beta"]
 relatedPosts:
     - building-ytdl
+technologies:
+    languages: [Python, TypeScript]
+    frameworks: [FastAPI, React]
+    data: [SQLite]
+platforms: [web, cli]
+links:
+    repository: https://github.com/keif/ytdl
 ---
 
 A small persistent queue around `yt-dlp` for one user on their own machine. Paste a URL into the web UI, hit Queue (or Enter), and the input clears so you can move on to the next one. The job downloads in the background, progress streams to the UI live, and the queue survives restarts. A CLI ships with feature parity for headless / scripted use.

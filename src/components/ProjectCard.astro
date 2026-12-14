@@ -1,5 +1,7 @@
 ---
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import TechBadges from "@/components/TechBadges.astro"
+import ProjectLinks from "@/components/ProjectLinks.astro"
 import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
@@ -9,79 +11,60 @@ export interface Props extends CollectionEntry<"projects"> {
 }
 
 const { data, relatedPosts = [] } = Astro.props
-const { title, description, image, tags = [], launchDate, status } = data
+const { title, description, image, launchDate, status, lifecycle, technologies, links } = data
 
 const formattedDate = formatLaunchDate(launchDate)
 ---
 
-<article class="card card-hover group">
-  <a
-    href={`/projects/${data.slug || slugifyStr(title)}`}
-    class="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
-  >
-    {
-      image && (
-        <div class="w-full h-48 overflow-hidden rounded-t-xl bg-muted">
-          <img
-            src={image}
-            alt={`${title} screenshot`}
-            width="1280"
-            height="800"
-            loading="lazy"
-            class="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-          />
-        </div>
-      )
-    }
+<article class="card card-hover group relative">
+  {
+    image && (
+      <div class="w-full h-48 overflow-hidden rounded-t-xl bg-muted">
+        <img
+          src={image}
+          alt=""
+          width="1280"
+          height="800"
+          loading="lazy"
+          class="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+        />
+      </div>
+    )
+  }
 
-    <div class="p-6">
-      <div class="flex items-start justify-between gap-3 mb-3">
-        <h3
-          style={{ viewTransitionName: slugifyStr(title) }}
-          class="text-xl font-semibold text-foreground hover:text-accent-strong transition-colors group-hover:text-accent-strong"
+  <div class="p-6">
+    <div class="flex items-start justify-between gap-3 mb-3">
+      <h3
+        style={{ viewTransitionName: slugifyStr(title) }}
+        class="text-xl font-semibold text-foreground transition-colors group-hover:text-accent-strong"
+      >
+        {/* Stretched link: the whole card is clickable while the links below stay separate anchors */}
+        <a
+          href={`/projects/${data.slug || slugifyStr(title)}`}
+          class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong"
         >
           {title}
-        </h3>
-        <ProjectStatus status={status} />
-      </div>
-
-      <div class="mb-3 text-sm text-muted-foreground">
-        <time datetime={launchDate.toISOString()}>Launched {formattedDate}</time>
-      </div>
-
-      <p class="text-muted-foreground mb-4 leading-relaxed">{description}</p>
-
-      {
-        tags.length > 0 && (
-          <div class="flex flex-wrap gap-2">
-            {tags.map((tag: string) => (
-              <span class="tag-pill">{tag}</span>
-            ))}
-          </div>
-        )
-      }
-
-      <div class="mt-4 flex items-center text-accent-strong text-sm font-medium">
-        View details
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          class="ml-1 size-4 transition-transform group-hover:translate-x-1"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
-            clip-rule="evenodd"
-          ></path>
-        </svg>
-      </div>
+        </a>
+      </h3>
+      <ProjectStatus status={status} lifecycle={lifecycle} />
     </div>
-  </a>
+
+    <div class="mb-3 text-sm text-muted-foreground">
+      <time datetime={launchDate.toISOString()}>Launched {formattedDate}</time>
+    </div>
+
+    <p class="text-muted-foreground mb-4 leading-relaxed">{description}</p>
+
+    <TechBadges technologies={technologies} />
+
+    <div class="relative z-10 mt-4">
+      <ProjectLinks links={links} title={title} />
+    </div>
+  </div>
 
   {
     relatedPosts.length > 0 && (
-      <div class="px-6 pb-4 pt-2 border-t border-border/50">
+      <div class="relative z-10 px-6 pb-4 pt-2 border-t border-border/50">
         <p class="text-xs font-medium text-muted-foreground mb-2">Related Blog Posts:</p>
         <ul class="space-y-1.5">
           {relatedPosts.map((post) => (

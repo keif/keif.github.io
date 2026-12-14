@@ -6,6 +6,8 @@ import Footer from "@/components/Footer.astro"
 import BackButton from "@/components/BackButton.astro"
 import BackToTopButton from "@/components/BackToTopButton.astro"
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import TechBadges from "@/components/TechBadges.astro"
+import ProjectLinks from "@/components/ProjectLinks.astro"
 import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import { SITE } from "@/config"
@@ -32,7 +34,7 @@ export async function getStaticPaths() {
 }
 
 const { project, relatedPosts } = Astro.props
-const { title, description, url, image, tags = [], launchDate, status } = project.data
+const { title, description, image, launchDate, status, lifecycle, technologies, links, license, platforms } = project.data
 
 const { Content } = await render(project)
 
@@ -42,6 +44,17 @@ const layoutProps = {
     title: `${title} | Projects | ${SITE.title}`,
     description,
     ogImage: image,
+    jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: title,
+        description,
+        applicationCategory: "DeveloperApplication",
+        ...(platforms.length > 0 && { operatingSystem: platforms.join(", ") }),
+        author: { "@type": "Person", name: SITE.author, url: SITE.profile },
+        ...(links.website && { url: links.website }),
+        ...(links.repository && { codeRepository: links.repository }),
+    },
 }
 ---
 
@@ -61,7 +74,7 @@ const layoutProps = {
             </h1>
 
             <div class="mt-3 flex flex-wrap items-center gap-3">
-                <ProjectStatus status={status} />
+                <ProjectStatus status={status} lifecycle={lifecycle} />
                 <span class="text-sm text-muted-foreground">
                     Launched {formattedDate}
                 </span>
@@ -78,34 +91,7 @@ const layoutProps = {
             </div>
         )}
 
-        <div class="mb-8">
-            <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-accent inline-flex items-center gap-2 project-link"
-                data-project={slugifyStr(title)}
-            >
-                Visit Project
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="size-4"
-                    viewBox="0 0 20 20"
-                    fill="currentColor"
-                >
-                    <path
-                        fill-rule="evenodd"
-                        d="M4.25 5.5a.75.75 0 00-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 00.75-.75v-4a.75.75 0 011.5 0v4A2.25 2.25 0 0112.75 17h-8.5A2.25 2.25 0 012 14.75v-8.5A2.25 2.25 0 014.25 4h5a.75.75 0 010 1.5h-5z"
-                        clip-rule="evenodd"
-                    />
-                    <path
-                        fill-rule="evenodd"
-                        d="M6.194 12.753a.75.75 0 001.06.053L16.5 4.44v2.81a.75.75 0 001.5 0v-4.5a.75.75 0 00-.75-.75h-4.5a.75.75 0 000 1.5h2.553l-9.056 8.194a.75.75 0 00-.053 1.06z"
-                        clip-rule="evenodd"
-                    />
-                </svg>
-            </a>
-        </div>
+        <div class="mb-8"><ProjectLinks links={links} title={title} /></div>
 
         <article
             id="article"
@@ -116,14 +102,17 @@ const layoutProps = {
 
         <hr class="my-8 border-dashed" />
 
-        {tags.length > 0 && (
+        {(technologies.languages.length + technologies.frameworks.length + technologies.data.length > 0 || platforms.length > 0 || license) && (
             <div class="mb-8">
                 <h2 class="text-sm font-medium text-muted-foreground mb-3">Technologies</h2>
-                <div class="flex flex-wrap gap-2">
-                    {tags.map((tag: string) => (
-                        <span class="tag-pill">{tag}</span>
-                    ))}
-                </div>
+                <TechBadges technologies={technologies} />
+                {(platforms.length > 0 || license) && (
+                    <p class="mt-3 text-sm text-muted-foreground">
+                        {platforms.length > 0 && <>Platforms: {platforms.join(", ")}</>}
+                        {platforms.length > 0 && license && " · "}
+                        {license && <>License: {license}</>}
+                    </p>
+                )}
             </div>
         )}
 

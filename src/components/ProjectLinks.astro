@@ -1,0 +1,42 @@
+---
+import type { CollectionEntry } from "astro:content"
+
+export interface Props {
+    links: CollectionEntry<"projects">["data"]["links"]
+    /** Used to name the links for screen readers and analytics. */
+    title: string
+}
+
+const { links, title } = Astro.props
+const labels = [
+    ["website", "Live site"],
+    ["demo", "Demo"],
+    ["repository", "GitHub"],
+    ["documentation", "Docs"],
+    ["appStore", "App Store"],
+    ["googlePlay", "Google Play"],
+    ["support", "Support"],
+] as const
+const items = labels.flatMap(([key, label]) => (links[key] ? [{ key, label, href: links[key]! }] : []))
+---
+
+{
+    items.length > 0 && (
+        <ul class="flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
+            {items.map(({ key, label, href }) => (
+                <li>
+                    <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${title}: ${label} (opens in a new tab)`}
+                        class="project-link font-medium text-accent-strong underline-offset-4 hover:underline"
+                        data-project={`${title}/${key}`}
+                    >
+                        {label}
+                    </a>
+                </li>
+            ))}
+        </ul>
+    )
+}
