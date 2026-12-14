@@ -2,7 +2,7 @@
 title: Building a Headless YouTube Playlist Generator with OAuth and Quota Management
 author: Keith Baker
 pubDatetime: 2025-09-11T19:32:00.000Z
-modDatetime: 2026-12-14T06:38:32.366Z
+modDatetime: 2026-12-14T21:18:14.931Z
 slug: headless-youtube-playlist-generator
 featured: false
 tags:
@@ -231,9 +231,9 @@ Everything except the inserts came to 39 units.
 
 For an API-based tool, quota _is_ the design constraint. Every feature decision has to account for it, and you can't optimize what you don't measure, so I tracked it from day one.
 
-Caching here isn't about speed, it's about whether the tool can run at all. One careless cache miss can eat a whole day's quota, so the cache is designed around API costs, not just data freshness.
+Caching here decides whether the tool can run at all. One careless cache miss can eat a whole day's quota, so cache invalidation is designed around API costs as much as data freshness.
 
-Batching changes everything. One call for 50 videos instead of 50 calls is a 50x difference. Patterns that are fine on a small dataset get very expensive at scale.
+Batch whenever the API allows it. One call for 50 videos instead of 50 calls is a 50x difference in quota. Patterns that are fine on a small dataset get very expensive at scale.
 
 And without a GUI, logs and reports _are_ the interface. Clear error messages, progress output for long runs, and a report at the end matter more than they would in an app with a screen.
 
