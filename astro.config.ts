@@ -19,10 +19,7 @@ export default defineConfig({
     integrations: [
         mdx(),
         sitemap({
-            filter: (page) =>
-                (SITE.showArchives || !page.endsWith("/archives")) &&
-                !page.includes("/by-date/") &&
-                !page.includes("/prototype/"),
+            filter: (page) => (SITE.showArchives || !page.endsWith("/archives")) && !page.includes("/by-date/"),
         }),
     ],
     markdown: {

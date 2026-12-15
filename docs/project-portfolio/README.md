@@ -26,9 +26,7 @@ Discovery and a small isolated prototype for improving the Projects section of b
 
 | Path | Purpose |
 | --- | --- |
-| `src/utils/projectFacets.ts` | Derives language / stack / platform / status facets from today's flat tags; AND/OR filter; URL state |
-| `src/utils/projectFacets.test.mjs` | 5 tests (filter semantics, search, URL round-trip, counts) |
-| `src/pages/prototype/projects.astro` | Noindex, unlinked page: search, chip filters, URL-persisted state, three layouts |
+| ~~`src/pages/prototype/projects.astro`~~ | Removed from the PR before merge. The prototype, `projectFacets.ts` and its tests live in commit `9a245ac`: `git show 9a245ac:src/pages/prototype/projects.astro` |
 | `docs/project-portfolio/screenshots/` | Captures referenced by the docs |
 
 No existing file was modified. `.claude/launch.json` gained a `dev` entry (untracked by git).
