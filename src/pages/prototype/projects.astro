@@ -131,6 +131,9 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
     import { matches, parseSelection, serializeSelection } from "@/utils/projectFacets"
     import type { Selection } from "@/utils/projectFacets"
 
+    // ClientRouter swaps the DOM on navigation and runs this module only once, so (re)bind on every page load.
+    document.addEventListener("astro:page-load", () => {
+    if (!document.querySelector("#list")) return // listener outlives this page
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!
     const items = [...document.querySelectorAll<HTMLElement>(".project")]
     const chips = [...document.querySelectorAll<HTMLButtonElement>(".chip")]
@@ -159,7 +162,7 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
         const view = list.dataset.view!
         const qs = new URLSearchParams(serializeSelection(sel, text))
         if (view !== "compact") qs.set("view", view)
-        if (push) history.replaceState(null, "", qs.size ? `?${qs}` : location.pathname)
+        if (push) history.replaceState(history.state, "", qs.size ? `?${qs}` : location.pathname)
     }
 
     function setView(v: string) {
@@ -181,4 +184,5 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
     document.querySelectorAll<HTMLElement>(".view-btn").forEach((b) => b.addEventListener("click", () => { setView(b.dataset.view!); apply() }))
     $("#clear").addEventListener("click", clear)
     $("#clear2").addEventListener("click", clear)
+    })
 </script>
