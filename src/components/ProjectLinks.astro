@@ -5,9 +5,12 @@ export interface Props {
     links: CollectionEntry<"projects">["data"]["links"]
     /** Used to name the links for screen readers and analytics. */
     title: string
+    /** Legacy `url`: shown as the website link when no `links.website` is set and it is not already linked. */
+    url?: string
 }
 
-const { links, title } = Astro.props
+const { links: given, title, url } = Astro.props
+const links = !given.website && url && !Object.values(given).includes(url) ? { ...given, website: url } : given
 const labels = [
     ["website", "Live site"],
     ["demo", "Demo"],
