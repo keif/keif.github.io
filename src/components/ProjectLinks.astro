@@ -40,3 +40,14 @@ const items = labels.flatMap(([key, label]) => (links[key] ? [{ key, label, href
         </ul>
     )
 }
+
+<script>
+    // One delegated listener covers every links row, on any page, and survives ClientRouter swaps.
+    document.addEventListener("click", (e) => {
+        const link = (e.target as Element).closest<HTMLElement>(".project-link")
+        const project = link?.dataset.project
+        if (project && typeof window.goatcounter !== "undefined") {
+            window.goatcounter.count({ path: `project-click/${project}`, event: true })
+        }
+    })
+</script>

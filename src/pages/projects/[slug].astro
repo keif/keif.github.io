@@ -156,18 +156,6 @@ const layoutProps = {
         // Set back button URL to projects page
         sessionStorage.setItem("backUrl", "/projects")
 
-        // Track project link clicks
-        document.querySelectorAll(".project-link").forEach((link) => {
-            link.addEventListener("click", (e) => {
-                const project = (e.currentTarget as HTMLElement).dataset.project
-                if (project && typeof window.goatcounter !== "undefined") {
-                    window.goatcounter.count({
-                        path: `project-click/${project}`,
-                        event: true,
-                    })
-                }
-            })
-        })
     }
 
     setupProjectPage()
