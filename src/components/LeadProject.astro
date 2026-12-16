@@ -1,5 +1,7 @@
 ---
 import ProjectStatus from "@/components/ProjectStatus.astro"
+import TechBadges from "@/components/TechBadges.astro"
+import ProjectLinks from "@/components/ProjectLinks.astro"
 import formatLaunchDate from "@/utils/formatLaunchDate"
 import { slugifyStr } from "@/utils/slugify"
 import type { CollectionEntry } from "astro:content"
@@ -12,7 +14,7 @@ export interface Props extends CollectionEntry<"projects"> {
 }
 
 const { data, headingLevel: Heading = "h2", lazy = false, relatedPosts = [] } = Astro.props
-const { title, description, image, tags = [], launchDate, status } = data
+const { title, description, image, launchDate, status, lifecycle, technologies, links } = data
 const href = `/projects/${data.slug || slugifyStr(title)}`
 ---
 
@@ -39,20 +41,15 @@ const href = `/projects/${data.slug || slugifyStr(title)}`
             <a href={href} class="transition-colors hover:text-accent-strong">{title}</a>
         </Heading>
         <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <ProjectStatus status={status} />
+            <ProjectStatus status={status} lifecycle={lifecycle} />
             <time datetime={launchDate.toISOString()}>Launched {formatLaunchDate(launchDate)}</time>
         </div>
         <p class="mt-4 max-w-reading leading-relaxed text-muted-foreground">{description}</p>
-        {
-            tags.length > 0 && (
-                <div class="mt-4 flex flex-wrap gap-2">
-                    {tags.map((tag) => (
-                        <span class="tag-pill">{tag}</span>
-                    ))}
-                </div>
-            )
-        }
-        <a href={href} class="btn btn-accent mt-6">View project</a>
+        <div class="mt-4"><TechBadges technologies={technologies} /></div>
+        <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href={href} class="btn btn-accent">View project</a>
+            <ProjectLinks links={links} title={title} url={data.url} />
+        </div>
         {
             relatedPosts.length > 0 && (
                 <p class="mt-6 text-sm text-muted-foreground">

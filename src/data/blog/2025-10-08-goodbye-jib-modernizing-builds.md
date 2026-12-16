@@ -1,7 +1,7 @@
 ---
 title: "Goodbye Jib: Modernizing Container Builds for a Simpler CI/CD Workflow"
 pubDatetime: 2025-10-07T21:00:00.000Z
-modDatetime: 2026-01-28T20:53:35.138Z
+modDatetime: 2026-12-16T00:51:00.010Z
 slug: goodbye-jib-modernizing-builds
 featured: true
 tags:
@@ -14,112 +14,80 @@ description: |
     How migrating from Jib to a transparent Docker-based workflow simplified and unified our build pipelines across multiple services.
 ---
 
-> _A behind-the-scenes look at migrating multiple services away from Jib-based image builds toward a transparent, Docker-first workflow._
-
----
-
 ![Docker Modernization Cover](@/assets/images/docker-modernization-cover.webp)
 
-## The Backstory: When Convenience Becomes a Liability
+[Jib](https://github.com/GoogleContainerTools/jib) felt like magic at first. No Dockerfile, no Docker daemon, just a Gradle plugin that builds optimized images. It removes friction and "just works."
 
-[**Jib**](https://github.com/GoogleContainerTools/jib) felt like magic at first.
-No Dockerfile. No Docker daemon. Just a Gradle plugin that builds optimized images. It removes friction and "just works."
+That convenience was great until it became a liability: a bottleneck that slowed down even the most basic tasks, the ones that needed a fast turnaround.
 
-That convenience was great, until it became a liability. A bottleneck that slowed down progress on even the most basic of tasks, that required a fast turnaround.
+The project I was working on had sat in maintenance mode for far too long, and its build tooling fell behind. Pinned Jib versions, outdated GCP integrations, and authentication issues made every update harder and more painful. Small plugin upgrades changed image layers unexpectedly. Caching worked differently in CI than in local builds. Debugging meant digging through opaque plugin internals instead of reading a Dockerfile.
 
-The project entered maintenance mode, and the build tooling fell behind. Pinned Jib versions, outdated GCP integrations, authentication issues — updates got harder and more painful.
-
-Small plugin upgrades would change image layers unexpectedly. Caching worked differently in CI vs. local builds. Debugging meant digging through opaque plugin internals instead of just reading a Dockerfile.
-
-The abstraction cost more than it saved, in the long run. This was partially from the project having sat in "maintenance-mode" for far too long.
-
----
+In the long run, the abstraction cost more than it saved.
 
 ## Where It Started to Hurt
 
 The GitLab-to-GCP deployment process broke. No clear error logs, just failures.
 
-Trying to deploy the UI project (custom Express + old Next.js) failed unexpectedly. Tracing it back revealed Jib was still in use across multiple services: UI, caching, API. All using the same outdated Jib config and plugin version.
+A deploy of the UI project (a custom Express server in front of an old Next.js app) failed out of nowhere. Tracing it back showed Jib was still in use across several services - the UI, caching, and the API - all on the same outdated config and plugin version.
 
-Worse: a custom Git token scoped too narrowly caused auth failures during image pushes. It was embedded in CI, not refreshed regularly, and failed silently.
+Worse, a custom Git token with too narrow a scope was causing auth failures during image pushes. It was embedded in CI, never refreshed, and it failed silently.
 
-Jib became a bottleneck, with pinned versions, opaque behavior, silent cloud failures — blocking updates and preventing deployments. The fix? Rip it out entirely and move to a direct `kubectl` workflow.
+Between the pinned versions, the opaque behavior, and the silent cloud failures, Jib was blocking updates and deployments. So I ripped it out entirely and moved to a direct `kubectl` workflow.
 
----
+## The Goal
 
-## The Goal: Simplify and Standardize
+I didn't just want to "get off Jib." I wanted simpler, more consistent builds for this project while we figured out if and where it would move. That meant:
 
-I didn't just want to "get off Jib." I wanted simpler, more consistent builds for this project while we determined if/where it would move to.
+- every image reproducible from a Dockerfile you can read
+- the same pattern across every language and service
+- CI logs that show every build step, not just plugin output
+- local builds that match production
 
-What that meant:
+Docker builds were already in the system. Removing Jib made them the visible path. Deploying straight through `kubectl` made the process the same across repos, with consistent pipelines, clearer logs, and easier troubleshooting.
 
-1. **Transparency** — Every image reproducible from a visible Dockerfile
-2. **Consistency** — Same pattern across all languages and services
-3. **Observability** — CI logs showing every build step, not just plugin output
-4. **Portability** — Local builds identical to production
+## The Migration
 
-Docker builds were already in the system. Removing Jib made them transparent. Moving to direct `kubectl` deployments unified the process across repos — consistent pipelines, clearer logs, easier troubleshooting. Updating `gcloud` auth (with `USE_GKE_CLOUD_AUTH_PLUGIN=true`) aligned everything under the same tooling.
+I went one service at a time, deliberately.
 
----
+First, I recreated the base image. I inspected what Jib was building and wrote it down as a Dockerfile:
 
-## The Migration Plan
-
-One service at a time, deliberately.
-
-**1. Recreate the base image**
-
-Inspected what Jib was building and codified it in a Dockerfile:
-
-```
-FROM eclipse-temurin:17-jre-slim
+```dockerfile
+FROM eclipse-temurin:17-jre
 COPY build/libs/app.jar /app.jar
 ENTRYPOINT ["java", "-jar", "/app.jar"]
 ```
 
-**2. Migrate secrets and configuration**
+Second, I moved secrets and configuration out of plugin-managed properties and into environment variables, following Helm's `env_secrets` convention.
 
-Environment variables replaced plugin-managed properties. Aligned with Helm's `env_secrets` convention.
+Third, I swapped the Gradle tasks that invoked Jib for a plain `docker build` and `docker push`, with Helm (or plain `kubectl`) handling every deployment the same way.
 
-**3. Update pipelines**
+Last, I cleaned up: old plugin references, Jib cache folders, and redundant YAML fragments all went. I added validation scripts to check that each image had a Dockerfile and proper Helm values.
 
-Swapped Gradle tasks invoking Jib for standard `docker build` and `docker push`.
-Helm (or plain kubectl) handled deployment uniformly.
+Along the way I found the `gcloud` components were out of date too. Newer GKE clusters need the `gke-gcloud-auth-plugin`, which older tooling enabled with `USE_GKE_CLOUD_AUTH_PLUGIN=true`, and the old setup wasn't authenticating correctly. I updated the CI environment and local tooling to export that variable, so image deploys and Helm operations could reach the <abbr title="Google Kubernetes Engine">GKE</abbr> clusters again.
 
-**4. Automate and clean up**
+Moving to an explicit Dockerfile also unpinned the build from the plugin version entirely. Base-image bumps, like a JRE update, became small, isolated PRs instead of risky plugin upgrades.
 
-Removed old plugin references, Jib cache folders, redundant YAML fragments. Added validation scripts to ensure each image had a Dockerfile and proper Helm values.
+## Before and After
 
-> **Cloud Authentication Updates:**  
-> During the migration, I also discovered that the gcloud components were out of date. The older `gcloud` tooling no longer handled authentication correctly with newer Kubernetes clusters, which now require the `USE_GKE_CLOUD_AUTH_PLUGIN=true` environment variable. I updated the CI environment and local tooling to export this variable and align with the new gcloud authentication flow, ensuring seamless access to <abbr title="Google Kubernetes Engine">GKE</abbr> clusters during image deployment and Helm operations.
-
-> **Callout:** Part of this cleanup was unpinning the build from the plugin version entirely. By moving to an explicit `Dockerfile`, base-image bumps (e.g., JRE updates or distroless refreshes) became small, isolated PRs instead of risky plugin upgrades.
-
----
-
-## Before vs. After: CI Simplified
-
-**Before (Jib-based Gradle Build)**
+The Jib build looked like this:
 
 ```yaml
 build_job:
     image: gradle:8.5-jdk17
     script:
         # Using a pinned Jib plugin version to avoid breaking changes
-        - ./gradlew clean jib \
-          --image=myregistry.io/service:$CI_COMMIT_SHA \
-          -Djib.to.auth.username=$REGISTRY_USER \
+        - ./gradlew clean jib
+          --image=myregistry.io/service:$CI_COMMIT_SHA
+          -Djib.to.auth.username=$REGISTRY_USER
           -Djib.to.auth.password=$REGISTRY_PASSWORD
         - ./gradlew test
     only:
         - main
 ```
 
-- Builds depended on the Gradle plugin version.
-- Caching was opaque.
-- Secrets had to be passed through Gradle properties.
-- Hard to reproduce locally without the exact CI context.
+The build depended on the Gradle plugin version, caching was opaque, secrets had to go through Gradle properties, and it was hard to reproduce locally without the exact CI context.
 
-**After (Docker-First Workflow)**
+The Docker version:
 
 ```yaml
 build_job:
@@ -129,21 +97,14 @@ build_job:
     script:
         - docker build -t myregistry.io/service:$CI_COMMIT_SHA .
         - docker push myregistry.io/service:$CI_COMMIT_SHA
-        - docker run --rm myregistry.io/service:$CI_COMMIT_SHA pytest # or integration test
+        # then run smoke or integration tests against the pushed image
     only:
         - main
 ```
 
-- Single Dockerfile defines the environment.
-- Standard Docker caching applies across all projects.
-- No build-tool coupling — works the same for any language.
-- Local and CI builds are identical.
+One Dockerfile defines the environment, and standard Docker caching applies across every project. Nothing is tied to a build tool, so it works the same for any language, and local and CI builds are identical.
 
-This shift cut CI build time by roughly 30–40%, eliminated version drift, and simplified debugging: the logs now show exactly what’s happening step-by-step.
-
----
-
-## Diagram: Build Flow Before vs. After
+Build times dropped by roughly 30-40%, version drift went away, and debugging got simpler because the logs show exactly what's happening, step by step.
 
 > _note: this was generated via AI, because I ain't styling that_
 
@@ -175,43 +136,14 @@ This shift cut CI build time by roughly 30–40%, eliminated version drift, and 
           └──────────────────────────────┘
 ```
 
-This shift not only simplified pipelines but unified how the different services were built and deployed — regardless of language or framework. A huge boost when you are split across multiple projects and languages.
-
----
-
-## The Payoff
-
-Immediate results:
-
-- **Simpler debugging** — Broken build? Just a Docker build. Readable, reproducible, fixable.
-- **Faster pipelines** — Consistent caching cut build times ~30-40%.
-- **Unified approach** — Aligned with existing internal standards. No custom commands, no pinned versions.
-- **Cleaner onboarding** — New engineers read the Dockerfile, not Jib internals.
-- **CI/CD reliability** — Local and CI builds identical. No environment drift.
-
----
+Every service now builds and deploys the same way, whatever its language or framework. That's a huge help when you're split across several projects and languages. A broken build is just a Docker build you can read, reproduce, and fix. New engineers read the Dockerfile instead of Jib internals.
 
 ## What I Learned
 
-- Magic tools trade transparency for convenience. Fine early on, liability later if unmaintained.
-- CI/CD _is_ part of your codebase. Treat it like production code.
-- Explicit beats implicit. Short Dockerfile > complex plugin.
-- Consistency compounds. Standardize one layer, simplify three others.
-- Maintenance mode doesn't guarantee the architecture won't need updated.
-- And we all know - the amount spent on a task to "fix it" sometimes justifies the future "migration and termination" of the old services.
+Magic tools trade transparency for convenience. That's fine early on and a liability later if nobody maintains them.
 
----
+CI/CD _is_ part of your codebase, so treat it like production code. A short Dockerfile beats a complicated plugin, and consistency compounds: standardize one layer and three others get simpler.
 
-## Closing Thoughts
+Maintenance mode doesn't guarantee the architecture won't need updated. And we all know the time spent to "fix it" sometimes justifies the future "migration and termination" of the old services.
 
-This wasn't _just_ about outgrowing Jib, it was about aligning with existing internal tools and processes.
-
-The pinned versions and custom integrations had become a hidden risk, with unpredictable deployments, harder maintenance.
-
-Simplifying the process and adopting the same workflow as other projects reduced friction, eliminated dependencies, and brought consistency across environments.
-
-The result? More maintainable, transparent, reliable.
-
-Sometimes progress isn't about moving faster or adopting new tools. It's about realigning with the ones that already work.
-
-And as of this year, all this work _should_ be thrown away, in favor of migrating the site into the internal repositories and handing off to a team that only has to deal with the front-end, as we integrate with the existing backend!
+Which is where this is headed. As of this year, all this work _should_ be thrown away in favor of moving the site into the internal repositories and handing it to a team that only has to deal with the front-end, as we integrate with the existing backend!

@@ -1,7 +1,7 @@
 ---
 title: "Migrating from Render to Fly.io: 4x More RAM, Lower Cost"
 pubDatetime: 2025-10-19T20:00:00.000Z
-modDatetime: 2025-10-19T20:12:44.329Z
+modDatetime: 2026-12-16T00:50:59.895Z
 slug: migrating-from-render-to-flyio
 featured: true
 draft: false
@@ -17,76 +17,47 @@ description: |
     A complete walkthrough of migrating the Image Optimizer API from Render to Fly.io, achieving 4x memory increase (512MB → 2GB) at a lower cost while solving memory limit issues with large image processing.
 ---
 
-> **TL;DR**: Migrated [Image Optimizer API](https://api.sosquishy.io) from Render to Fly.io to solve memory limitations. Got 4x more RAM (512MB → 2GB) while reducing monthly costs by $17. The API was hitting memory limits on Render with large spritesheet files, making the migration essential.
+The [Image Optimizer API](https://api.sosquishy.io) was running on Render with 512MB of RAM, and large spritesheets were running out of it.
 
-## Why Migrate?
+Spritesheets of 5–8MB need a lot of memory in libvips. Decompressing the PNG, deduplicating 200+ frames, packing several atlas sheets, and running oxipng all add up. The worst case was the 7.8MB Convict spritesheet, with 202 frames, which kept failing or getting dangerously close to the limit.
 
-The Image Optimizer API was running on Render with **512MB RAM**, and I was hitting hard limits.
+Render's fix was its Standard tier: 2GB for $25 a month. Fly.io offered 2GB for about $12. The API hadn't officially launched, so downtime didn't matter, and that made it a good time to move.
 
-Processing large spritesheets (5-8MB files) with libvips requires significant memory, especially when:
+## The Costs
 
-- Decompressing PNG files
-- Running deduplication algorithms on 200+ frames
-- Packing multiple atlas sheets
-- Optimizing with oxipng
+I was paying Render $7–15 a month for 512MB. Getting to 2GB would have cost $25.
 
-**The problem:** Large files were failing or running dangerously close to the 512MB limit. The 7.8MB Convict spritesheet with 202 frames was consistently pushing memory usage to the edge.
+| Item          | Render (2GB) | Fly.io (2GB) |
+| ------------- | ------------ | ------------ |
+| Compute       | $25          | ~$12         |
+| Storage (1GB) | Included     | $0.15        |
+| HTTPS certs   | Free         | Free         |
+| Bandwidth     | Included     | Free tier    |
+| Total         | $25          | ~$12.15      |
 
-**The options:**
-
-1. Upgrade to Render's Standard tier: **$25/month** for 2GB
-2. Find a cheaper alternative with more memory
-
-Enter **Fly.io**. Their pricing for 2GB RAM was **~$8/month** — a third of Render's cost for the same resources.
-
-Since the API wasn't officially launched yet, downtime wasn't a concern. This was the perfect time to migrate.
-
-## The Economics
-
-**Render pricing:**
-
-- 512MB (current): $7-15/month
-- 2GB (needed): $25/month
-
-**Fly.io pricing:**
-
-- 2GB: ~$8/month
-- 1GB persistent volume: $0.15/month
-- Total: ~$8.15/month
-
-**Savings: ~$17/month** (~$200/year) while getting 4x the memory.
-
-The decision was obvious.
+That's about $13 a month less than Render's 2GB tier, around $150 a year, for the same memory.
 
 ## The Migration
 
-### 1. Installing Fly CLI
+### 1. Install the Fly CLI
 
 ```bash
 brew install flyctl
 flyctl auth login
 ```
 
-### 2. Initializing the App
+### 2. Create the App
 
 ```bash
 cd /path/to/image-optimizer/api
 flyctl launch --no-deploy
 ```
 
-This scanned my `Dockerfile` and generated a `fly.toml` config.
+This read the `Dockerfile` and generated a `fly.toml`. I named the app `image-optimizer`, picked the `iad` region (US East), and said no to Postgres and Redis, since the API uses SQLite. I held off on deploying until it was configured.
 
-**Configuration choices:**
+### 3. Create a Volume for SQLite
 
-- App name: `image-optimizer`
-- Region: `iad` (US East)
-- PostgreSQL: No (using SQLite)
-- Redis: No
-- Deploy now: No (wanted to configure first)
-
-### 3. Creating Persistent Volume
-
-Since the API uses SQLite for API key storage, I needed a persistent volume:
+API keys live in SQLite, so the database needs storage that survives deploys:
 
 ```bash
 flyctl volumes create image_optimizer_data \
@@ -94,9 +65,9 @@ flyctl volumes create image_optimizer_data \
   --size 1
 ```
 
-The volume must be in the same region as the app. This creates a 1GB volume that persists across deployments.
+That's a 1GB volume. It has to be in the same region as the app.
 
-### 4. Configuring fly.toml
+### 4. Configure fly.toml
 
 ```toml
 app = 'image-optimizer'
@@ -122,14 +93,13 @@ primary_region = 'iad'
   auto_start_machines = true
   min_machines_running = 1
 
-# Health checks
-[[services.http_checks]]
-  interval = '30s'
-  timeout = '5s'
-  grace_period = '10s'
-  method = 'GET'
-  path = '/health'
-  protocol = 'http'
+  # Health checks
+  [[http_service.checks]]
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/health'
 
 # VM resources
 [[vm]]
@@ -138,15 +108,11 @@ primary_region = 'iad'
   memory_mb = 2048  # 2GB RAM
 ```
 
-**Critical settings:**
+The settings that matter are `memory_mb = 2048` for 4x Render's memory, `auto_stop_machines = 'off'` to keep the machine running around the clock, and the health check on `/health`. The 10-second `grace_period` gives Go time to initialize libvips and open the database before Fly starts checking.
 
-- `memory_mb = 2048` — 2GB RAM (4x more than Render's 512MB)
-- `auto_stop_machines = 'off'` — Keep running 24/7
-- Health checks point to `/health` endpoint
+### 5. Set the Secrets
 
-### 5. Setting Environment Variables
-
-Fly.io uses encrypted "secrets" for environment variables:
+Fly stores environment variables as encrypted secrets:
 
 ```bash
 flyctl secrets set \
@@ -159,24 +125,13 @@ flyctl secrets set \
   DB_PATH=/app/data/api_keys.db
 ```
 
-### 6. First Deployment
+### 6. Deploy
 
 ```bash
 flyctl deploy
 ```
 
-**What happened:**
-
-1. Docker image built locally
-2. Pushed to Fly's registry
-3. VM created with 2GB RAM
-4. Volume mounted at `/app/data`
-5. Health checks started
-6. Application started
-
-**Time:** ~2 minutes
-
-Watched the logs:
+Fly built the Docker image, pushed it to its registry, created a 2GB VM, mounted the volume at `/app/data`, and started the app and its health checks. It took about two minutes. The logs showed it coming up:
 
 ```bash
 flyctl logs
@@ -190,7 +145,7 @@ Build Time: 2025-10-19T15:30:00Z
 Starting server on port 8080
 ```
 
-### 7. Testing the Deployment
+And the health check answered:
 
 ```bash
 curl https://image-optimizer.fly.dev/health
@@ -205,17 +160,13 @@ curl https://image-optimizer.fly.dev/health
 }
 ```
 
-The API was live on Fly.io.
+### 7. Move the Custom Domain
 
-### 8. Custom Domain Setup
-
-Moving `api.sosquishy.io` from Render to Fly.io:
+Next, `api.sosquishy.io` had to point at Fly instead of Render:
 
 ```bash
 flyctl certs add api.sosquishy.io
 ```
-
-**Output:**
 
 ```
 Your certificate for api.sosquishy.io is being issued.
@@ -224,7 +175,7 @@ Add the following DNS record:
 CNAME: api → image-optimizer.fly.dev
 ```
 
-Updated DNS (Cloudflare):
+I added the record in Cloudflare:
 
 ```
 Type: CNAME
@@ -234,21 +185,7 @@ Proxy: OFF (important!)
 TTL: Auto
 ```
 
-**Certificate verification:**
-
-```bash
-flyctl certs show api.sosquishy.io
-```
-
-After ~2 minutes:
-
-```
-Status: Issued
-```
-
-Let's Encrypt certificate, automatically managed, auto-renewing. Free.
-
-### 9. Final Testing
+The proxy has to be off. About two minutes later, `flyctl certs show api.sosquishy.io` reported `Status: Issued`. That's a free Let's Encrypt certificate that Fly renews automatically.
 
 ```bash
 curl https://api.sosquishy.io/health
@@ -263,33 +200,13 @@ curl https://api.sosquishy.io/health
 }
 ```
 
-Migration complete. Total time: **~30 minutes**.
+The whole migration took about 30 minutes.
 
-## Adding Build-Time Version Tracking
+## Version Info in the Health Check
 
-While migrating, I added build-time version information to the health endpoint.
+While I was in there, I fixed something that had bugged me. The health endpoint returned only `{"status": "ok"}`, which didn't say which version was deployed, which commit was running, or when it was built.
 
-### The Problem
-
-Before:
-
-```json
-{
-    "status": "ok"
-}
-```
-
-This didn't tell me:
-
-- What version is deployed?
-- What commit is running?
-- When was it built?
-
-### The Solution
-
-Added build-time variables injected via Docker `ARG` and Go's `-ldflags`:
-
-**1. Version variables in `version.go`:**
+Now Go's `-ldflags` stamps those in at build time, passed through Docker build arguments. The variables have defaults for local builds:
 
 ```go
 package main
@@ -301,7 +218,7 @@ var (
 )
 ```
 
-**2. Updated `Dockerfile`:**
+The `Dockerfile` passes them through:
 
 ```dockerfile
 # Build arguments
@@ -315,16 +232,7 @@ RUN CGO_ENABLED=1 GOOS=linux go build \
     -o main .
 ```
 
-**3. Deploy with version info:**
-
-```bash
-flyctl deploy \
-  --build-arg APP_VERSION=$(git describe --tags --always) \
-  --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) \
-  --build-arg BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-```
-
-**4. Automated deployment script (`deploy.sh`):**
+And a `deploy.sh` script fills them in from git, deploys, and checks the result:
 
 ```bash
 #!/bin/bash
@@ -345,26 +253,7 @@ flyctl deploy \
 curl -s https://api.sosquishy.io/health | jq .
 ```
 
-**Result:**
-
-```json
-{
-    "status": "ok",
-    "version": "v1.0.0",
-    "commit": "a6353bc",
-    "timestamp": "2025-10-19T16:00:00Z"
-}
-```
-
-Now I can verify deployments at a glance:
-
-- **Monitoring** — Which version is in production?
-- **Debugging** — What commit introduced this bug?
-- **Auditing** — When was this version deployed?
-
-### Startup Logging
-
-Also added version logging on startup:
+The app also logs its version at startup:
 
 ```go
 func main() {
@@ -376,66 +265,7 @@ func main() {
 }
 ```
 
-When checking logs:
-
-```bash
-flyctl logs
-```
-
-I immediately see what's running:
-
-```
-Image Optimizer API
-Version: v1.0.0
-Commit: a6353bc
-Build Time: 2025-10-19T15:30:00Z
-Starting server on port 8080
-```
-
-## Performance Impact
-
-### Memory Usage: Before and After
-
-**Before (Render - 512MB):**
-
-- 7.8MB custom spritesheet: Hitting memory limits
-- Had to be conservative with deduplication
-- Risk of OOM errors on large files
-
-**After (Fly.io - 2GB):**
-
-- Same 7.8MB spritesheet: Plenty of headroom
-- Successfully processed 202 frames → 118 unique (42% reduction)
-- Can handle 4096x4096 atlas sheets comfortably
-- No more memory anxiety
-
-### Real-World Test Results
-
-After migration, I re-ran all test spritesheets:
-
-| Spritesheet   | Size  | Original | Unique | Memory (Before)  | Memory (After) |
-| ------------- | ----- | -------- | ------ | ---------------- | -------------- |
-| Small_example | 1.7MB | 104      | 31     | ~200MB           | ~200MB         |
-| Med_example   | 5.1MB | 165      | 41     | ~400MB (close)   | ~400MB (safe)  |
-| Lrg_example   | 7.8MB | 202      | 118    | ~500MB (failing) | ~500MB (safe)  |
-
-The Convict spritesheet went from **failing/unstable** on Render to **processing reliably** on Fly.io.
-
-### Deployment Speed
-
-**Before (Render):**
-
-- Deploy time: 3-5 minutes
-- No version tracking
-- Manual verification needed
-
-**After (Fly.io):**
-
-- Deploy time: 1-2 minutes
-- Automatic version tracking
-- Script verifies deployment
-
-**Example deployment output:**
+A deploy now looks like this:
 
 ```
 ================================
@@ -464,33 +294,25 @@ Version verified: v1.0.0
 Deployment verified!
 ```
 
-## Cost Comparison
+This has already paid for itself. If `curl -s https://api.sosquishy.io/health | jq -r .version` doesn't match my local git tag, the deploy didn't take. When I'm tracking down a bug, I know which commit is running.
 
-### Monthly Costs
+## Did It Fix the Problem?
 
-| Service       | Render (2GB) | Fly.io (2GB) | Savings        |
-| ------------- | ------------ | ------------ | -------------- |
-| Compute       | $25          | $8           | $17            |
-| Storage (1GB) | Included     | $0.15        | -$0.15         |
-| HTTPS Certs   | Free         | Free         | $0             |
-| Bandwidth     | Included     | Free tier    | $0             |
-| **Total**     | **$25**      | **~$8**      | **~$17/month** |
+Yes. I re-ran all the test spritesheets after the move:
 
-**Annual savings: ~$200**
+| Spritesheet   | Size  | Frames | Unique | Memory used | On Render (512MB)  | On Fly.io (2GB) |
+| ------------- | ----- | ------ | ------ | ----------- | ------------------ | --------------- |
+| Small_example | 1.7MB | 104    | 31     | ~200MB      | Fine               | Fine            |
+| Med_example   | 5.1MB | 165    | 41     | ~400MB      | Close to the limit | Plenty of room  |
+| Lrg_example   | 7.8MB | 202    | 118    | ~500MB      | Failing            | Reliable        |
 
-For a side project that's not officially launched, saving $200/year while getting better performance was a no-brainer.
+The large one is the Convict spritesheet. It now deduplicates from 202 frames to 118, about 42% fewer, using roughly a quarter of the available memory. On Render I had to be conservative with deduplication to avoid running out of memory. Now there's room for 4096×4096 atlas sheets.
 
-## Lessons Learned
+Deploys got faster too: 1–2 minutes on Fly, down from 3–5 on Render.
 
-### 1. Memory Limits Are Real
+## What I Learned
 
-On Render's 512MB tier, I was constantly worrying about memory limits. The 7.8MB spritesheet test kept failing — hitting memory limits.
-
-With 2GB on Fly.io, those concerns disappeared. The same workload that pushed Render to its limits uses only ~25% of Fly.io's available memory.
-
-### 2. Fly.io's CLI is Better
-
-The `flyctl` command provides more control than Render's web-only interface:
+Fly's CLI gives me more control than Render's web dashboard. Most of my debugging now happens in four commands:
 
 ```bash
 flyctl logs           # Real-time logs
@@ -499,114 +321,16 @@ flyctl status         # Detailed app status
 flyctl metrics        # Resource usage
 ```
 
-This makes debugging and monitoring significantly easier.
+I was worried about running SQLite on Fly's VMs, but with a persistent volume it's been solid. The database has survived deploys, restarts, and crashes, which is all a low-traffic API needs.
 
-### 3. Health Checks Matter
+I spent about two hours writing migration docs in the repo: `FLY_MIGRATION_GUIDE.md`, `FLY_COMMANDS_CHEATSHEET.md`, `FLY_DOMAIN_SETUP.md`, and `HEALTH_ENDPOINT.md`. That's four times as long as the migration itself, but next time I set up a Fly app, or help someone else move one, the steps are already written down.
 
-Fly.io's health check configuration is more flexible:
-
-```toml
-[[services.http_checks]]
-  interval = '30s'
-  timeout = '5s'
-  grace_period = '10s'  # Critical for slow starts
-  method = 'GET'
-  path = '/health'
-```
-
-The `grace_period` setting is important for Go applications that take a few seconds to initialize libvips and connect to the database.
-
-### 4. Version Tracking Pays Off
-
-Adding build-time version info has already saved time. When testing deployments, I can immediately verify:
-
-```bash
-curl -s https://api.sosquishy.io/health | jq -r .version
-```
-
-If the version doesn't match my local git tag, I know the deployment didn't work correctly.
-
-### 5. SQLite on Fly.io Works Well
-
-I was initially concerned about using SQLite with Fly.io's VMs, but with persistent volumes it's been solid:
-
-```toml
-[[mounts]]
-  source = 'image_optimizer_data'
-  destination = '/app/data'
-```
-
-The database survives deployments, restarts, and crashes. Perfect for a low-traffic API.
-
-### 6. Document Everything
-
-I created comprehensive migration docs:
-
-- `FLY_MIGRATION_GUIDE.md` — Step-by-step guide
-- `FLY_COMMANDS_CHEATSHEET.md` — Quick CLI reference
-- `FLY_DOMAIN_SETUP.md` — DNS configuration
-- `HEALTH_ENDPOINT.md` — Health endpoint implementation
-
-**Time investment:** ~2 hours
-**Value:** When I need to set up another Fly.io app or help someone else migrate, the docs are there.
-
-## The Migration Process
-
-For anyone considering a similar migration:
-
-### Pre-Migration
-
-- Document all environment variables
-- Test Dockerfile builds locally
-- Backup databases (if applicable)
-- Review current resource usage
-
-### Migration Steps
-
-1. Install Fly CLI
-2. Initialize app with `flyctl launch --no-deploy`
-3. Create persistent volumes (if needed)
-4. Configure `fly.toml`
-5. Set environment secrets
-6. Deploy and verify
-7. Add custom domain
-8. Update DNS records
-9. Verify HTTPS certificate
-
-### Post-Migration
-
-- Monitor logs for 24-48 hours
-- Test all endpoints thoroughly
-- Verify database persistence
-- Update documentation
-
-Total time: **~30 minutes** for the migration, **~2 hours** for documentation.
-
-## Conclusion
-
-Migrating from Render to Fly.io solved my immediate problem: **memory limitations**.
-
-The results:
-
-- **4x more memory** (512MB → 2GB)
-- **$17/month savings** (~$200/year)
-- **Faster deployments** (3-5min → 1-2min)
-- **Better tooling** (CLI vs web-only)
-- **Enhanced monitoring** with version tracking
-
-Most importantly: **Large spritesheet processing now works reliably**. The 7.8MB Convict spritesheet that was failing on Render now processes without issues.
-
-For a pre-launch API where downtime wasn't a concern, this migration was the right move. The cost savings alone justified it, but getting 4x the memory and better tooling made it an easy decision.
-
-If you're running a containerized service on Render and hitting memory or cost constraints, Fly.io is worth evaluating. The migration is straightforward, and for my use case, it's been a clear improvement.
+If you're doing a similar move, write down every environment variable first, test the Docker build locally, and back up any database. Afterward, watch the logs for a day or two, hit every endpoint, and confirm the database survives a redeploy.
 
 ## Resources
 
-- **Image Optimizer API**: [api.sosquishy.io](https://api.sosquishy.io)
-- **Fly.io Docs**: [fly.io/docs](https://fly.io/docs/)
-- **Migration Guide**: [GitHub - keif/image-optimizer](https://github.com/keif/image-optimizer)
-- **Fly.io Pricing**: [fly.io/pricing](https://fly.io/pricing)
+- Image Optimizer API: [api.sosquishy.io](https://api.sosquishy.io)
+- Migration guide and docs: [github.com/keif/image-optimizer](https://github.com/keif/image-optimizer)
+- [Fly.io docs](https://fly.io/docs/) and [pricing](https://fly.io/pricing)
 
----
-
-The API is still in development and not officially launched, but it's now running on infrastructure that can handle the workload without memory constraints.
+The API still hadn't officially launched at the time, but it was finally on a machine that could handle the work.
