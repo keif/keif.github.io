@@ -1,7 +1,7 @@
 ---
 title: "Building Image Optimizer: From Personal Tool to Developer API"
 pubDatetime: 2025-10-16T19:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.571Z
+modDatetime: 2026-12-13T20:39:39.616Z
 slug: image-optimizer
 featured: true
 draft: false

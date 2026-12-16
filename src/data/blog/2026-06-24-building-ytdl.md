@@ -1,7 +1,7 @@
 ---
 title: "Building ytdl: A Self-Hosted yt-dlp Queue You Run Yourself"
 pubDatetime: 2026-06-24T22:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.932Z
+modDatetime: 2026-12-14T22:14:16.077Z
 slug: building-ytdl
 featured: true
 draft: false

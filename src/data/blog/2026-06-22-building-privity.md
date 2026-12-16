@@ -1,7 +1,7 @@
 ---
 title: "Building PRivity: A macOS Menu Bar App for Every GitHub PR I Care About"
 pubDatetime: 2026-06-22T20:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.750Z
+modDatetime: 2026-12-14T21:43:34.393Z
 slug: building-privity
 featured: true
 draft: false

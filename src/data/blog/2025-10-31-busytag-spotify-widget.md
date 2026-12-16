@@ -1,7 +1,7 @@
 ---
 title: Making a Spotify Widget Work on macOS (and Fixing the Bugs)
 pubDatetime: 2025-10-31T00:00:00.000Z
-modDatetime: 2026-12-16T00:51:00.045Z
+modDatetime: 2026-12-14T06:53:49.857Z
 slug: busytag-spotify-widget
 featured: true
 draft: false

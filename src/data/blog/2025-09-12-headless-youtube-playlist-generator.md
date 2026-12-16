@@ -2,7 +2,7 @@
 title: Building a Headless YouTube Playlist Generator with OAuth and Quota Management
 author: Keith Baker
 pubDatetime: 2025-09-11T19:32:00.000Z
-modDatetime: 2026-12-16T00:50:59.970Z
+modDatetime: 2026-12-14T21:18:14.931Z
 slug: headless-youtube-playlist-generator
 featured: false
 tags:

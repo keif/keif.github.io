@@ -1,7 +1,7 @@
 ---
 title: Building a Real-Time Multiplayer Card Game (and Fixing the Weird Bugs)
 pubDatetime: 2025-11-10T21:33:00.000Z
-modDatetime: 2026-12-16T00:50:59.643Z
+modDatetime: 2026-12-14T06:56:32.467Z
 slug: building-phucking-cards
 featured: true
 draft: false

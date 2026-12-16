@@ -1,7 +1,7 @@
 ---
 title: "From Localhost to Hetzner: A Love Story in Four Acts"
 pubDatetime: 2025-10-20T02:30:00.000Z
-modDatetime: 2026-12-16T00:50:59.715Z
+modDatetime: 2026-12-14T01:08:40.373Z
 slug: migration-to-hetzner
 featured: true
 draft: false

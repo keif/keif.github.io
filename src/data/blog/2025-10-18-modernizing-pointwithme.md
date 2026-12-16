@@ -1,7 +1,7 @@
 ---
 title: "Forking and Modernizing PointWith.me: 52% Smaller, Dramatically Faster"
 pubDatetime: 2025-10-18T12:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.820Z
+modDatetime: 2026-12-13T09:47:01.352Z
 slug: modernizing-pointwithme
 featured: true
 draft: false

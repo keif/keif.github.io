@@ -1,7 +1,7 @@
 ---
 title: I'm Giving the Spam Bots Homework
 pubDatetime: 2026-12-16T00:48:17.000Z
-modDatetime: 2026-12-16T00:50:59.858Z
+modDatetime: 2026-12-15T18:05:08.553Z
 slug: homework-for-spam-bots
 featured: false
 draft: false

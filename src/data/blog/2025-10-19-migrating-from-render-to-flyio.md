@@ -1,7 +1,7 @@
 ---
 title: "Migrating from Render to Fly.io: 4x More RAM, Lower Cost"
 pubDatetime: 2025-10-19T20:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.895Z
+modDatetime: 2026-12-14T01:57:12.968Z
 slug: migrating-from-render-to-flyio
 featured: true
 draft: false

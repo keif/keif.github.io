@@ -1,7 +1,7 @@
 ---
 title: "Never Rely on Color Alone: Why Symbols Matter More Than You Think"
 pubDatetime: 2025-10-22T12:00:00.000Z
-modDatetime: 2026-12-16T00:50:59.784Z
+modDatetime: 2026-12-13T21:44:49.226Z
 slug: symbols-over-color-accessibility
 featured: true
 tags:

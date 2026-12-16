@@ -1,7 +1,7 @@
 ---
 title: "Good, Fast, Cheap: Pick Two"
 pubDatetime: 2026-03-23T17:41:04.226Z
-modDatetime: 2026-12-16T00:50:59.607Z
+modDatetime: 2026-12-14T23:45:29.973Z
 slug: good-fast-cheap-pick-two
 featured: true
 draft: false

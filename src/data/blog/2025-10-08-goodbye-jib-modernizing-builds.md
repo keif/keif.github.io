@@ -1,7 +1,7 @@
 ---
 title: "Goodbye Jib: Modernizing Container Builds for a Simpler CI/CD Workflow"
 pubDatetime: 2025-10-07T21:00:00.000Z
-modDatetime: 2026-12-16T00:51:00.010Z
+modDatetime: 2026-12-14T06:34:02.194Z
 slug: goodbye-jib-modernizing-builds
 featured: true
 tags:
