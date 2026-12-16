@@ -1,0 +1,20 @@
+---
+import type { CollectionEntry } from "astro:content"
+
+export interface Props {
+    technologies: CollectionEntry<"projects">["data"]["technologies"]
+}
+
+const { languages, frameworks, data } = Astro.props.technologies
+const all = [...languages, ...frameworks, ...data]
+---
+
+{
+    all.length > 0 && (
+        <ul class="flex list-none flex-wrap gap-1.5 p-0" aria-label="Technologies">
+            {all.map((t) => (
+                <li class="rounded border border-border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{t}</li>
+            ))}
+        </ul>
+    )
+}

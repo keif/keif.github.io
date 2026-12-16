@@ -16,6 +16,8 @@ export interface Props {
     modDatetime?: Date | null
     scrollSmooth?: boolean
     noIndex?: boolean
+    /** Replaces the default BlogPosting JSON-LD (non-article pages). */
+    jsonLd?: Record<string, unknown>
 }
 
 const {
@@ -29,6 +31,7 @@ const {
     modDatetime,
     scrollSmooth = false,
     noIndex = false,
+    jsonLd,
 } = Astro.props
 
 const socialImageURL = new URL(ogImage, Astro.url)
@@ -85,7 +88,7 @@ const structuredData = {
         <meta property="twitter:image" content={socialImageURL} />
 
         <!-- Google JSON-LD Structured data -->
-        <script type="application/ld+json" is:inline set:html={JSON.stringify(structuredData)} />
+        <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd ?? structuredData)} />
 
         <!-- Enable RSS feed auto-discovery  -->
         <!-- https://docs.astro.build/en/recipes/rss/#enabling-rss-feed-auto-discovery -->

@@ -1,6 +1,7 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 import { SITE } from "@/config";
+import { registryFields, registryRules } from "@/utils/projectFields";
 
 export const BLOG_PATH = "src/data/blog";
 export const PROJECTS_PATH = "src/data/projects";
@@ -32,24 +33,28 @@ const blog = defineCollection({
 const projects = defineCollection({
     loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: `./${PROJECTS_PATH}` }),
     schema: () =>
-        z.object({
-            title: z.string(),
-            slug: z.string().optional(),
-            description: z.string(),
-            url: z.string().url(),
-            // Override URL used by scripts/capture-project-screenshots.js. Set
-            // when `url` is a canonical link that isn't useful to screenshot
-            // (e.g., a GitHub repo) and the actual UI lives somewhere local.
-            screenshotUrl: z.string().url().optional(),
-            image: z.string().optional(),
-            tags: z.array(z.string()).default([]),
-            launchDate: z.date(),
-            status: z.array(z.enum(["launched", "archived", "beta"])).default(["beta"]),
-            draft: z.boolean().optional(),
-            // Shown large on the homepage and at the top of /projects
-            featured: z.boolean().optional(),
-            relatedPosts: z.array(z.string()).optional(),
-        }),
+        z
+            .object({
+                title: z.string(),
+                slug: z.string().optional(),
+                description: z.string(),
+                url: z.string().url(),
+                // Override URL used by scripts/capture-project-screenshots.js. Set
+                // when `url` is a canonical link that isn't useful to screenshot
+                // (e.g., a GitHub repo) and the actual UI lives somewhere local.
+                screenshotUrl: z.string().url().optional(),
+                image: z.string().optional(),
+                tags: z.array(z.string()).default([]),
+                launchDate: z.date(),
+                status: z.array(z.enum(["launched", "archived", "beta"])).default(["beta"]),
+                draft: z.boolean().optional(),
+                // Shown large on the homepage and at the top of /projects
+                featured: z.boolean().optional(),
+                relatedPosts: z.array(z.string()).optional(),
+                // Structured registry fields. `url`, `status` and `tags` are legacy until every record sets these.
+                ...registryFields,
+            })
+            .superRefine(registryRules),
 });
 
 const meetups = defineCollection({
