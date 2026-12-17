@@ -2,5 +2,5 @@
   "name": "vanity-redirects",
   "version": "1.0.0",
   "private": true,
-  "description": "Static HTML redirects with analytics tracking"
+  "description": "Build output folder for the short links (see README.md)"
 }
