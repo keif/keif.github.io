@@ -95,8 +95,12 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
             document.querySelector<HTMLElement>("#project-empty")!.hidden = shown > 0
             const qs = serializeSelection(sel, input.value)
             form!.querySelector<HTMLElement>("[data-clear]")!.hidden = !qs
-            // Read by the project page's "Go back" button.
-            sessionStorage.setItem("projectsUrl", qs ? `${location.pathname}?${qs}` : location.pathname)
+            // Read by the project page's "Go back" button. Storage throws when the visitor blocks it.
+            try {
+                sessionStorage.setItem("projectsUrl", qs ? `${location.pathname}?${qs}` : location.pathname)
+            } catch {
+                // Filtering still works; "Go back" just returns to the unfiltered list.
+            }
             if (!save) return
             const query = mergeQuery(location.search, sel, input.value)
             // Keep Astro's router state, or Back breaks after filtering.
