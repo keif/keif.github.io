@@ -5,11 +5,13 @@ export interface Props {
     links: CollectionEntry<"projects">["data"]["links"]
     /** Used to name the links for screen readers and analytics. */
     title: string
+    /** Project page slug, reported to Umami. */
+    slug: string
     /** Legacy `url`: shown as the website link when no `links.website` is set and it is not already linked. */
     url?: string
 }
 
-const { links: given, title, url } = Astro.props
+const { links: given, title, slug, url } = Astro.props
 const links = !given.website && url && !Object.values(given).includes(url) ? { ...given, website: url } : given
 const labels = [
     ["website", "Live site"],
@@ -35,6 +37,7 @@ const items = labels.flatMap(([key, label]) => (links[key] ? [{ key, label, href
                         aria-label={`${title}: ${label} (opens in a new tab)`}
                         class="project-link font-medium text-accent-strong underline-offset-4 hover:underline"
                         data-project={`${title}/${key}`}
+                        data-slug={slug}
                     >
                         {label}
                     </a>
@@ -52,6 +55,6 @@ const items = labels.flatMap(([key, label]) => (links[key] ? [{ key, label, href
         if (project && typeof window.goatcounter !== "undefined") {
             window.goatcounter.count({ path: `project-click/${project}`, event: true })
         }
-        if (project) window.umami?.track("project_link_clicked", { project })
+        if (link?.dataset.slug) window.umami?.track("project_link_clicked", { project: link.dataset.slug })
     })
 </script>
