@@ -48,7 +48,7 @@ const href = `/projects/${data.slug || slugifyStr(title)}`
         <div class="mt-4"><TechBadges technologies={technologies} /></div>
         <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href={href} class="btn btn-accent">View project</a>
-            <ProjectLinks links={links} title={title} url={data.url} />
+            <ProjectLinks links={links} title={title} slug={data.slug || slugifyStr(title)} url={data.url} />
         </div>
         {
             relatedPosts.length > 0 && (
