@@ -5,6 +5,8 @@ import Header from "@/components/Header.astro"
 import Footer from "@/components/Footer.astro"
 import LeadProject from "@/components/LeadProject.astro"
 import ProjectCard from "@/components/ProjectCard.astro"
+import ProjectFilters from "@/components/ProjectFilters.astro"
+import { toFilterItem } from "@/utils/projectFacets"
 import sortProjects from "@/utils/sortProjects"
 
 const allProjects = await getCollection("projects")
@@ -23,6 +25,11 @@ const projectsWithRelatedPosts = projects.map(project => {
   return { ...project, relatedPosts }
 })
 const [lead, ...rest] = projectsWithRelatedPosts
+
+// Below this many projects a filter bar is more noise than help.
+const FILTER_THRESHOLD = 5
+const filterItems = projects.map((p) => toFilterItem(p.data))
+const [leadItem, ...restItems] = filterItems.map((item) => JSON.stringify(item))
 ---
 
 <Layout
@@ -42,12 +49,20 @@ const [lead, ...rest] = projectsWithRelatedPosts
     {
       lead ? (
         <section class="pt-4 pb-16">
-          <LeadProject {...lead} headingLevel="h2" />
-          <div class="mt-12 grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {rest.map((project) => (
-              <ProjectCard {...project} />
+          {projects.length >= FILTER_THRESHOLD && <ProjectFilters items={filterItems} />}
+          <div class="mb-12" data-filter-item={leadItem}>
+            <LeadProject {...lead} headingLevel="h2" />
+          </div>
+          <div class="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {rest.map((project, i) => (
+              <div data-filter-item={restItems[i]}>
+                <ProjectCard {...project} />
+              </div>
             ))}
           </div>
+          <p id="project-empty" hidden class="py-12 text-center text-muted-foreground">
+            No projects match. <button type="button" data-clear class="underline underline-offset-4">Clear filters</button>
+          </p>
         </section>
       ) : (
         <section class="pt-12 pb-16">

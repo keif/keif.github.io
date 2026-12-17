@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from "astro:content"
+import { BUCKET } from "@/utils/projectFacets"
 
 export interface Props {
     status?: CollectionEntry<"projects">["data"]["status"]
@@ -14,21 +15,14 @@ const statusColors = {
     archived: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400",
 }
 
-// Nine lifecycle stages collapse to three buckets for visitors. One pill replaces the status array
-// once a project has a lifecycle; until then the legacy array is shown unchanged.
-const bucket = {
-    concept: ["In progress", "beta"],
-    prototype: ["In progress", "beta"],
-    development: ["In progress", "beta"],
-    alpha: ["In progress", "beta"],
-    beta: ["In progress", "beta"],
-    released: ["Available", "launched"],
-    mature: ["Available", "launched"],
-    maintenance: ["Inactive", "archived"],
-    archived: ["Inactive", "archived"],
-} as const
+// One pill replaces the status array once a project has a lifecycle; until then the legacy array is shown unchanged.
+const bucketColor = {
+    "In progress": statusColors.beta,
+    Available: statusColors.launched,
+    Inactive: statusColors.archived,
+}
 const pills = lifecycle
-    ? [{ label: bucket[lifecycle][0], color: statusColors[bucket[lifecycle][1]] }]
+    ? [{ label: BUCKET[lifecycle], color: bucketColor[BUCKET[lifecycle]] }]
     : status.map((s) => ({ label: s, color: statusColors[s] }))
 ---
 
