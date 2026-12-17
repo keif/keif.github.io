@@ -1,10 +1,10 @@
 ---
 title: I Made My Partner an Arrow Game Without the Ads
-pubDatetime: 2026-12-16T12:00:00.000Z
+pubDatetime: 2026-12-17T02:16:46.000Z
 modDatetime: 2026-12-16T08:41:20.528Z
 slug: arrow-game-without-the-ads
 featured: false
-draft: true
+draft: false
 tags:
     - Games
     - React Native
