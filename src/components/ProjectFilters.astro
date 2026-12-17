@@ -1,0 +1,124 @@
+---
+import { FACETS, facetOptions, type FilterItem } from "@/utils/projectFacets"
+
+export interface Props {
+    items: FilterItem[]
+}
+
+const { items } = Astro.props
+const options = facetOptions(items)
+const labels = { language: "Language", stack: "Stack", platform: "Platform", status: "Status" }
+---
+
+<noscript><style is:inline>#project-filters { display: none; }</style></noscript>
+
+<form id="project-filters" role="search" class="pb-8">
+    <div class="flex flex-wrap items-center gap-3">
+        <label class="sr-only" for="project-q">Search projects</label>
+        <input
+            id="project-q"
+            type="search"
+            placeholder="Search name, description, tech"
+            autocomplete="off"
+            class="min-w-0 flex-1 rounded-lg border border-border bg-card-background px-3 py-2 text-sm sm:max-w-sm"
+        />
+        <button type="button" data-toggle aria-expanded="false" aria-controls="project-facets" class="rounded-full border border-border px-3 py-1 text-sm sm:hidden">
+            Filters
+        </button>
+    </div>
+
+    <div id="project-facets" class="mt-4 hidden flex-col gap-3 sm:flex">
+        {
+            FACETS.filter((k) => options[k].length > 1).map((k) => (
+                <fieldset class="flex flex-wrap items-center gap-2">
+                    <legend class="sr-only">{labels[k]}</legend>
+                    <span aria-hidden="true" class="w-16 text-xs font-medium text-muted-foreground">
+                        {labels[k]}
+                    </span>
+                    {options[k].map(([value, count]) => (
+                        <button type="button" class="chip" data-facet={k} data-value={value} aria-pressed="false">
+                            {value} <span class="text-muted-foreground">{count}</span>
+                        </button>
+                    ))}
+                </fieldset>
+            ))
+        }
+    </div>
+
+    <p class="mt-4 text-sm text-muted-foreground">
+        <span aria-live="polite"><span data-shown>{items.length}</span> of {items.length} projects</span>
+        <button type="button" data-clear class="ml-2 underline underline-offset-4" hidden>Clear all</button>
+    </p>
+</form>
+
+<style>
+    @reference "../styles/global.css";
+    .chip {
+        @apply inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm transition-colors hover:bg-accent-light;
+    }
+    .chip[aria-pressed="true"] {
+        @apply border-accent-strong bg-accent-light text-accent-strong;
+    }
+</style>
+
+<script>
+    import { matches, parseSelection, serializeSelection, type Selection, type Facet } from "@/utils/projectFacets"
+
+    // ClientRouter swaps the DOM and runs this module only once, so bind on every page load.
+    document.addEventListener("astro:page-load", () => {
+        const form = document.querySelector<HTMLFormElement>("#project-filters")
+        if (!form) return
+        const input = form.querySelector<HTMLInputElement>("#project-q")!
+        const toggle = form.querySelector<HTMLButtonElement>("[data-toggle]")!
+        const panel = form.querySelector<HTMLElement>("#project-facets")!
+        const chips = [...form.querySelectorAll<HTMLButtonElement>("[data-facet]")]
+        const items = [...document.querySelectorAll<HTMLElement>("[data-filter-item]")]
+
+        const pressed = (b: HTMLButtonElement) => b.getAttribute("aria-pressed") === "true"
+        const open = (on: boolean) => {
+            panel.classList.toggle("hidden", !on)
+            panel.classList.toggle("flex", on)
+            toggle.setAttribute("aria-expanded", String(on))
+        }
+
+        function apply(save = true) {
+            const sel: Selection = {}
+            for (const c of chips.filter(pressed)) (sel[c.dataset.facet as Facet] ??= []).push(c.dataset.value!)
+            let shown = 0
+            for (const el of items) {
+                el.hidden = !matches(JSON.parse(el.dataset.filterItem!), sel, input.value)
+                if (!el.hidden) shown++
+            }
+            form!.querySelector("[data-shown]")!.textContent = String(shown)
+            document.querySelector<HTMLElement>("#project-empty")!.hidden = shown > 0
+            const qs = serializeSelection(sel, input.value)
+            form!.querySelector<HTMLElement>("[data-clear]")!.hidden = !qs
+            // Keep Astro's router state, or Back breaks after filtering.
+            if (save) history.replaceState(history.state, "", qs ? `?${qs}` : location.pathname)
+        }
+
+        const clear = () => {
+            chips.forEach((c) => c.setAttribute("aria-pressed", "false"))
+            input.value = ""
+            apply()
+            input.focus()
+        }
+
+        const { sel, q } = parseSelection(new URLSearchParams(location.search))
+        for (const c of chips) c.setAttribute("aria-pressed", String(!!sel[c.dataset.facet as Facet]?.includes(c.dataset.value!)))
+        input.value = q
+        if (chips.some(pressed)) open(true)
+        apply(false)
+
+        form.addEventListener("submit", (e) => e.preventDefault())
+        input.addEventListener("input", () => apply())
+        toggle.addEventListener("click", () => open(toggle.getAttribute("aria-expanded") !== "true"))
+        chips.forEach((c) =>
+            c.addEventListener("click", () => {
+                c.setAttribute("aria-pressed", String(!pressed(c)))
+                apply()
+            })
+        )
+        document.querySelectorAll("[data-clear]").forEach((b) => b.addEventListener("click", clear))
+    })
+</script>
