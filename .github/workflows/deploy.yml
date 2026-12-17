@@ -26,12 +26,8 @@ jobs:
                   node-version: 26
                   # path: . # The root location of your Astro project inside the repository. (optional)
                   # package-manager: pnpm@latest # The Node package manager that should be used to install dependencies and build your site. Automatically detected based on your lockfile. (optional)
-              env:
-                  # Self-hosted Umami; leave the repository variables unset to build without it.
-                  PUBLIC_UMAMI_HOST: ${{ vars.PUBLIC_UMAMI_HOST }}
-                  PUBLIC_UMAMI_WEBSITE_ID: ${{ vars.PUBLIC_UMAMI_WEBSITE_ID }}
-                  # Optional; tracker file name on the Umami host (default script.js).
-                  PUBLIC_UMAMI_SCRIPT_NAME: ${{ vars.PUBLIC_UMAMI_SCRIPT_NAME }}
+              # env:
+              # PUBLIC_POKEAPI: 'https://pokeapi.co/api/v2' # Use single quotation marks for the variable value. (optional)
 
     deploy:
         needs: build
