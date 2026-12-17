@@ -1,5 +1,5 @@
 /**
- * Build a URL with UTM parameters for tracking in GoatCounter (or any analytics).
+ * Build a URL with UTM parameters for tracking in Umami (or any analytics).
  *
  * @param baseUrl - The clean URL (e.g. "https://yourblog.com/post-title")
  * @param source - The referrer/source (e.g. "github", "mastodon", "newsletter")
