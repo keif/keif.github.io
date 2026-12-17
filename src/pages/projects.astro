@@ -50,10 +50,10 @@ const [leadItem, ...restItems] = filterItems.map((item) => JSON.stringify(item))
       lead ? (
         <section class="pt-4 pb-16">
           {projects.length >= FILTER_THRESHOLD && <ProjectFilters items={filterItems} />}
-          <div data-filter-item={leadItem}>
+          <div class="mb-12" data-filter-item={leadItem}>
             <LeadProject {...lead} headingLevel="h2" />
           </div>
-          <div class="mt-12 grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-6">
             {rest.map((project, i) => (
               <div data-filter-item={restItems[i]}>
                 <ProjectCard {...project} />

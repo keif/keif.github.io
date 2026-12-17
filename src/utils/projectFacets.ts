@@ -35,7 +35,7 @@ export const toFilterItem = (d: ProjectData): FilterItem => {
         platform: d.platforms ?? [],
         status: d.lifecycle ? [BUCKET[d.lifecycle]] : (d.status ?? []),
     };
-    const words = [d.title, d.description, ...(d.tags ?? []), ...languages, ...facets.stack];
+    const words = [d.title, d.description, ...(d.tags ?? []), ...languages, ...facets.stack, ...facets.platform];
     return { facets, text: words.join(" ").toLowerCase() };
 };
 
@@ -53,6 +53,14 @@ export const serializeSelection = (sel: Selection, q = ""): string => {
     const p = new URLSearchParams();
     for (const k of FACETS) for (const v of sel[k] ?? []) p.append(k, v);
     if (q.trim()) p.set("q", q.trim());
+    return p.toString();
+};
+
+/** The query string to save: filter keys are replaced, anything else (utm_*) is left alone. */
+export const mergeQuery = (search: string, sel: Selection, q = ""): string => {
+    const p = new URLSearchParams(search);
+    for (const k of [...FACETS, "q"]) p.delete(k);
+    for (const [k, v] of new URLSearchParams(serializeSelection(sel, q))) p.append(k, v);
     return p.toString();
 };
 

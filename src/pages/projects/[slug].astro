@@ -154,7 +154,7 @@ const layoutProps = {
 <script>
     function setupProjectPage() {
         // Set back button URL to projects page
-        sessionStorage.setItem("backUrl", "/projects")
+        sessionStorage.setItem("backUrl", sessionStorage.getItem("projectsUrl") || "/projects")
 
     }
 

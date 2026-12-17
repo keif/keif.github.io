@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { facetOptions, matches, parseSelection, serializeSelection, toFilterItem } from "./projectFacets.ts";
+import {
+    facetOptions,
+    matches,
+    mergeQuery,
+    parseSelection,
+    serializeSelection,
+    toFilterItem,
+} from "./projectFacets.ts";
 
 const a = toFilterItem({
     title: "A",
@@ -64,4 +71,17 @@ test("facet options are counted and sorted", () => {
         ["Available", 1],
     ]);
     assert.deepEqual(facetOptions([]).language, []);
+});
+
+test("search covers platforms", () => {
+    assert.ok(matches(b, {}, "cli"));
+});
+
+test("saving the query keeps unrelated parameters and drops stale filters", () => {
+    assert.equal(
+        mergeQuery("?utm_source=x&language=Swift&q=old", { language: ["Python"] }, "new"),
+        "utm_source=x&language=Python&q=new"
+    );
+    assert.equal(mergeQuery("?utm_source=x&q=old", {}, "  "), "utm_source=x");
+    assert.equal(mergeQuery("", {}), "");
 });

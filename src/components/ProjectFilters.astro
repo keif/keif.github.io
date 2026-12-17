@@ -46,7 +46,7 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
     </div>
 
     <p class="mt-4 text-sm text-muted-foreground">
-        <span aria-live="polite"><span data-shown>{items.length}</span> of {items.length} projects</span>
+        <span aria-live="polite" aria-atomic="true"><span data-shown>{items.length}</span> of {items.length} projects</span>
         <button type="button" data-clear class="ml-2 underline underline-offset-4" hidden>Clear all</button>
     </p>
 </form>
@@ -62,12 +62,14 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
 </style>
 
 <script>
-    import { matches, parseSelection, serializeSelection, type Selection, type Facet } from "@/utils/projectFacets"
+    import { matches, mergeQuery, parseSelection, serializeSelection, type Selection, type Facet } from "@/utils/projectFacets"
 
-    // ClientRouter swaps the DOM and runs this module only once, so bind on every page load.
-    document.addEventListener("astro:page-load", () => {
+    // Runs as soon as the module does (not on `astro:page-load`, which waits for every image)
+    // and after each ClientRouter swap. The flag stops the same DOM being bound twice.
+    function init() {
         const form = document.querySelector<HTMLFormElement>("#project-filters")
-        if (!form) return
+        if (!form || form.dataset.bound) return
+        form.dataset.bound = "true"
         const input = form.querySelector<HTMLInputElement>("#project-q")!
         const toggle = form.querySelector<HTMLButtonElement>("[data-toggle]")!
         const panel = form.querySelector<HTMLElement>("#project-facets")!
@@ -93,8 +95,12 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
             document.querySelector<HTMLElement>("#project-empty")!.hidden = shown > 0
             const qs = serializeSelection(sel, input.value)
             form!.querySelector<HTMLElement>("[data-clear]")!.hidden = !qs
+            // Read by the project page's "Go back" button.
+            sessionStorage.setItem("projectsUrl", qs ? `${location.pathname}?${qs}` : location.pathname)
+            if (!save) return
+            const query = mergeQuery(location.search, sel, input.value)
             // Keep Astro's router state, or Back breaks after filtering.
-            if (save) history.replaceState(history.state, "", qs ? `?${qs}` : location.pathname)
+            history.replaceState(history.state, "", query ? `?${query}` : location.pathname)
         }
 
         const clear = () => {
@@ -120,5 +126,8 @@ const labels = { language: "Language", stack: "Stack", platform: "Platform", sta
             })
         )
         document.querySelectorAll("[data-clear]").forEach((b) => b.addEventListener("click", clear))
-    })
+    }
+
+    init()
+    document.addEventListener("astro:after-swap", init)
 </script>
