@@ -63,6 +63,7 @@ const layoutProps = {
     <BackButton />
     <main
         id="main-content"
+        data-project-page
         class:list={["mx-auto w-full max-w-app px-4 pb-12", { "mt-8": !SITE.showBackButton }]}
     >
         <div class="mb-6">
@@ -153,9 +154,9 @@ const layoutProps = {
 
 <script>
     function setupProjectPage() {
-        // Set back button URL to projects page
+        // The after-swap listener outlives this page, so only write on a project page.
+        if (!document.querySelector("[data-project-page]")) return
         sessionStorage.setItem("backUrl", sessionStorage.getItem("projectsUrl") || "/projects")
-
     }
 
     setupProjectPage()
