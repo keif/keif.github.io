@@ -4,7 +4,7 @@ pubDatetime: 2026-12-17T18:00:00.000Z
 modDatetime: 2026-12-18T16:32:01.593Z
 slug: goatcounter-to-umami
 featured: false
-draft: true
+draft: false
 tags:
     - Analytics
     - Self-Hosting
