@@ -52,4 +52,4 @@ I want metrics that answer "how can I make this better", and not "we have data w
 
 ## Thirteen months
 
-Self-hosted Umami keeps everything until something deletes it. I picked 13 months as the limit so I can compare a month to the same month last year. There's a cleanup job for it now, and it only counts what it would delete until you explicitly tell it to go ahead. (Deleting things is the one place I want the computer to ask twice.)
+Self-hosted Umami keeps everything until something deletes it. I picked 13 months as the limit so I can compare a month to the same month last year. There's a scheduled cleanup job for it now. By default it only counts what it would delete, so I had to explicitly tell it to go ahead. (Deleting things is the one place I want the computer to ask twice.)
