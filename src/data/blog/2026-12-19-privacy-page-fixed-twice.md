@@ -3,7 +3,7 @@ title: I Published a Privacy Page, Then Had to Fix It Twice
 pubDatetime: 2026-12-19T18:00:00.000Z
 slug: privacy-page-fixed-twice
 featured: false
-draft: true
+draft: false
 tags:
     - Privacy
     - Analytics
