@@ -1,9 +1,9 @@
 ---
 title: My Release Notes Post Themselves (Once I Say So)
-pubDatetime: 2026-12-21T18:00:00.000Z
+pubDatetime: 2026-12-21T09:25:00.000Z
 slug: release-notes-to-bluesky
 featured: false
-draft: true
+draft: false
 tags:
     - Automation
     - Bluesky
