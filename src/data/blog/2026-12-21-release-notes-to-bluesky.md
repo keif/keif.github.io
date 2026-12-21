@@ -45,7 +45,7 @@ A second job does the actual posting. It's scheduled to run every hour, and post
 
 GitHub has its own opinion about "every hour." Over the first few days, it started that job with gaps of anywhere from about 3 to 10 hours. The Jess's Arrows post was due at 9:30 in the morning and went out at 2:51 in the afternoon.
 
-Does that matter? Not really. Sometime today is fine for social media posts. The script does make sure a late or repeated run can't post the same thing twice, and anything more than 48 hours late gets skipped rather than posted out of nowhere.
+That doesn't really matter. Sometime today is fine for social media posts. The script does make sure a late or repeated run can't post the same thing twice, and anything more than 48 hours late gets skipped rather than posted out of nowhere.
 
 ## Zero likes
 
