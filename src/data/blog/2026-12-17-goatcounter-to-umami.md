@@ -22,7 +22,7 @@ It's easier. I own the data, and I'm not paying someone to hold on to it for me.
 
 Umami runs on a Hetzner server I'd already spun up for home companion. I installed it with Coolify, and it was far easier than I expected.
 
-What I'm after is more depth and customization - being able to figure out the funnels, not just count page views. Which funnels? Whatever makes sense for each project. Working that out is the next job.
+What I'm after is more depth and customization - being able to figure out the funnels, not just count page views. I want whatever funnels make sense for each project, and working those out is the next job.
 
 ## Usage, not people
 

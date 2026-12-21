@@ -34,6 +34,4 @@ Now a blocked tap dims the rest of the board, so the arrows in the way stand out
 
 I haven't had a real accessibility playthrough yet, so nobody who's color-blind has told me whether it works. It was a test, and a configuration I wanted added.
 
-## What's next
-
 I think custom designs are next. Or maybe bigger maps, or maybe playing in 3D.
