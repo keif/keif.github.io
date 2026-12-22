@@ -1,7 +1,7 @@
 ---
 title: I Made My Partner an Arrow Game Without the Ads
 pubDatetime: 2026-12-17T02:16:46.000Z
-modDatetime: 2026-12-16T08:41:20.528Z
+modDatetime: 2026-12-22T22:52:07.569Z
 slug: arrow-game-without-the-ads
 featured: false
 draft: false
@@ -15,6 +15,8 @@ description: My partner's arrow games kept getting bogged down with ads, so I ma
 My partner was playing arrow games, the puzzle kind where you tap an arrow and it slides off the board if nothing's in its way. They get so bogged down with ads. I figured I'd see about making my own version, one she can play without being dinged for an ad every other level.
 
 It's called Jess's Arrows. It runs on iPhone and iPad, and I built it with Expo and React Native. Tap an arrow with a clear path and it's gone. Tap a blocked one and it costs you a life. Clear the board and you move on to the next one.
+
+![A Jess's Arrows board being cleared one arrow at a time until it's empty](@/assets/images/arrows/solving-a-board.gif)
 
 The process is pretty simple: I drop some ideas on her, she plays, she gives me feedback. Cranking up the difficulty was the first thing I had to change. The repo backs me up on that - the very first pull request is a steeper difficulty curve, and I merged it the same day as the initial commit.
 
@@ -31,6 +33,8 @@ This one was kind of a lark. I was trying to think of things I wasn't seeing in 
 I've already written about [never relying on color alone](/posts/symbols-over-color-accessibility/), and then my own game did exactly that. Tap a blocked arrow and the ones in the way flashed red, and the red was the only thing telling you which ones. When I checked the themes against simulated color blindness, every one of them had an arrow color that could pass for that red.
 
 Now a blocked tap dims the rest of the board, so the arrows in the way stand out no matter what color they are. Everybody gets that, with nothing to turn on. There's also a High Contrast theme you can pick, with arrow colors chosen to stay distinct.
+
+![The same board twice: on the left in the default warm theme, where several arrows are close shades of red and orange; on the right in the High Contrast theme, with blues, yellows, pinks and grays on a light gray background](@/assets/images/arrows/default-vs-high-contrast.png)
 
 I haven't had a real accessibility playthrough yet, so nobody who's color-blind has told me whether it works. It was a test, and a configuration I wanted added.
 
