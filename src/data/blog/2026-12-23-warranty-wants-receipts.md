@@ -20,6 +20,8 @@ I have an app for this. I'm building [Home Companion](https://homecompanion.io) 
 
 So now a task can be marked as required by a warranty. You tell it what the warranty is, when the service is needed by, and when the coverage ends. The due date can't land after the service-by date, and if you try to skip the task or push it too far out, it asks if you're sure. When the work's done you can attach the receipt, and it stays with the record of who came out and when.
 
+![A chimney task in Home Companion, filled in with made-up details. It's tagged "Warranty: service by Nov 6, 2027" and warns that skipping it could void the wood insert warranty. The service history below lists two cleanings, each with a company, a cost, notes and a receipt](@/assets/images/home-companion/warranty-task.png)
+
 "I'm pretty sure we had someone out in the spring" isn't proof of anything.
 
 ## The app wasn't keeping its own receipts
