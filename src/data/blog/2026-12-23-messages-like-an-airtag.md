@@ -1,7 +1,7 @@
 ---
 title: Can a Message Travel Like an AirTag?
 pubDatetime: 2026-12-23T18:00:00.000Z
-modDatetime: 2026-12-23T21:10:27.124Z
+modDatetime: 2026-12-24T04:38:29.400Z
 slug: messages-like-an-airtag
 featured: false
 draft: true
@@ -33,6 +33,8 @@ The phones at an event would already be running my app, though, and those could 
 Say you hit send with no signal. Your phone seals the message and starts advertising over Bluetooth that it has mail. Someone nearby has the app and has agreed to help, so their phone picks it up, and uploads it once it has a connection. They can't read it.
 
 It takes one hop, from your phone to theirs to the server, and it still goes through the server on purpose. That's where blocking someone works, and where messages expire. If you've blocked a person, a stranger's phone shouldn't be a way around it.
+
+![Your phone has no signal, so it seals the message and sends it over Bluetooth to a nearby phone. That phone carries it without being able to read it, and passes it over the internet to the server, which handles blocking and expiring messages](@/assets/images/messages-like-an-airtag/one-hop.png)
 
 Helping would be off until you turn it on, because it's your battery and your data. (I'd turn mine on.)
 
