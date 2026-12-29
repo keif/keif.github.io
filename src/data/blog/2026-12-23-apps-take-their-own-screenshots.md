@@ -1,10 +1,9 @@
 ---
 title: My Apps Take Their Own Screenshots Now
-pubDatetime: 2026-12-23T17:30:00.000Z
-modDatetime: 2026-12-23T21:10:23.352Z
+pubDatetime: 2026-12-29T04:26:00.000Z
 slug: apps-take-their-own-screenshots
 featured: false
-draft: true
+draft: false
 tags:
     - Automation
     - React Native
