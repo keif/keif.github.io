@@ -1,6 +1,7 @@
 ---
 title: My Apps Take Their Own Screenshots Now
 pubDatetime: 2026-12-29T04:26:00.000Z
+modDatetime: 2026-12-30T03:58:57.189Z
 slug: apps-take-their-own-screenshots
 featured: false
 draft: false
@@ -31,6 +32,6 @@ A capture build does two other things differently. It always loads the same dail
 
 When I'm capturing for a release, the script also checks that I'm on the exact code that shipped, and refuses to run if I'm not. It's nice to keep the release and the imagery in alignment, and I don't want conflicting material out there.
 
-My tip calculator has the same kind of setup now, with an iPad and a watch in the mix. (The watch shows the real time. It doesn't care about 9:41.)
+[My tip calculator](/posts/just-jasons-tip/) has the same kind of setup now, with an iPad and a watch in the mix. (The watch shows the real time. It doesn't care about 9:41.)
 
 It's going into every app. I'm adding it to the older projects too, and possibly making it a standard moving forward. I still have to remember to run the thing, mind you, but it's one command.
