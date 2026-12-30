@@ -1,10 +1,10 @@
 ---
 title: Green Checks Don't Mean Much
-pubDatetime: 2026-12-29T04:00:00.000Z
+pubDatetime: 2026-12-30T03:48:48.000Z
 modDatetime: 2026-12-30T03:29:57.280Z
 slug: green-checks
 featured: false
-draft: true
+draft: false
 tags:
     - DevOps
     - Docker
