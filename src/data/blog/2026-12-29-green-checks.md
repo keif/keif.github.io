@@ -1,7 +1,7 @@
 ---
 title: Green Checks Don't Mean Much
 pubDatetime: 2026-12-30T03:48:48.000Z
-modDatetime: 2026-12-30T03:29:57.280Z
+modDatetime: 2026-12-30T23:53:21.034Z
 slug: green-checks
 featured: false
 draft: false
@@ -29,7 +29,7 @@ The health check asked for `localhost`. Inside the container that also means `::
 test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
 ```
 
-The uptime alerts in my inbox are all for the API, so nothing was going to tell me.
+My uptime monitor watches the site too, but from the outside, where everything looked fine. Nothing was going to tell me.
 
 ## The check that was supposed to catch it
 
