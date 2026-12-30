@@ -1,7 +1,7 @@
 ---
 title: Green Checks Don't Mean Much
 pubDatetime: 2026-12-29T04:00:00.000Z
-modDatetime: 2026-12-30T02:40:44.016Z
+modDatetime: 2026-12-30T03:29:57.280Z
 slug: green-checks
 featured: false
 draft: true
@@ -14,15 +14,15 @@ description: My deploys were green. The web container had failed 11,103 health c
 
 [SoSquishy](https://sosquishy.io) started as a simple side project. It squishes images, but mostly it was an excuse to experiment: write some Go, and see what happens when AI reviews my code.
 
-The part that's paid off is coming back to it. You revisit, you watch it, and when you find something you put a monitor or a test in place to handle it.
+The part that's paid off is coming back to it. You revisit, you watch it, and when you find something you put a monitor or a test in place to handle it. The irony is I figured I'd lose sight of projects once I got them live, but this is what kicked me off on supporting them long-term.
 
 On one of those visits, I had a session check the server before merging a fix for something else entirely (rate limiting). The web container was marked `(unhealthy)`. It had failed 11,103 health checks in a row.
 
-The site was fine! It loaded, it squished, and every deploy had gone green.
+The site was fine! It loaded, images squished, and every deploy had gone green.
 
 ## The check that was wrong
 
-The health check asked for `localhost`. Inside the container that also means `::1`, the IPv6 address, and Next.js was only listening on IPv4. So the check knocked on a door nobody was behind, forever.
+The health check asked for `localhost`. Inside the container that also means `::1`, the IPv6 address, and Next.js was only listening on IPv4. So it failed every single time.
 
 ```yaml
 # Not localhost: it resolves to ::1 in the container, and Next.js listens on IPv4 only
@@ -50,8 +50,6 @@ Same week, different project. The redeploy step for [as-bump-maker](https://gith
 
 Now the step fails unless the response comes back with a deployment ID.
 
-## About the AI reviews
-
-They helped find issues, and they also taught me how to better use AI as a tool. It would often overdiagnose, or go hunting for edge cases that were unrealistic. It took asking it questions.
+The AI reviews helped find issues, and they also taught me how to better use AI as a tool. It would often overdiagnose, or go hunting for edge cases that were unrealistic. It took questioning it to sort the real problems from the rest.
 
 Green checks don't mean anything if the underlying system is not fully tested.
