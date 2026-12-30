@@ -142,65 +142,17 @@ function findBlogFiles(specificFiles = []) {
   return allFiles;
 }
 
-function hasContentChanged(filePath) {
-  if (!isGitAvailable() || !isInGitRepo()) {
-    return true; // If no git, assume content changed
-  }
-
+function getCommittedPost(filePath) {
   try {
-    // Get the diff for this specific file
-    const diff = execSync(`git diff HEAD -- "${filePath}"`, { 
-      encoding: 'utf-8', 
-      cwd: ROOT_DIR 
-    }).trim();
-    
-    if (!diff) {
-      // File hasn't changed since last commit
-      return false;
-    }
-    
-    // Strategy: Read the actual file and check if changes are only in frontmatter
-    // This is more reliable than trying to parse git diff output
-    
-    try {
-      const fullPath = join(ROOT_DIR, filePath);
-      const fileContent = readFileSync(fullPath, 'utf-8');
-      const { content: bodyContent } = matter(fileContent);
-      
-      // Get the body content from the previous commit
-      const prevFileContent = execSync(`git show HEAD:"${filePath}"`, { 
-        encoding: 'utf-8', 
-        cwd: ROOT_DIR 
-      });
-      const { content: prevBodyContent } = matter(prevFileContent);
-      
-      // If the body content is different, then it's a content change
-      return bodyContent.trim() !== prevBodyContent.trim();
-    } catch {
-      // If we can't get the previous version, fall back to diff analysis
-      const lines = diff.split('\n');
-      
-      // Look for changes that are clearly in the body (after line numbers that would be frontmatter)
-      for (const line of lines) {
-        // Skip diff headers
-        if (line.startsWith('@@') || line.startsWith('+++') || line.startsWith('---') || 
-            line.startsWith('index ') || line.startsWith('diff --git') || 
-            line.startsWith('\\ No newline at end of file')) {
-          continue;
-        }
-        
-        // If we see changes and the change includes body content indicators
-        if ((line.startsWith('+') || line.startsWith('-')) && 
-            (line.includes('##') || line.includes('#') || line.length > 100)) {
-          return true;
-        }
-      }
-      
-      return false;
-    }
+    const committed = execSync(`git show HEAD:"${filePath}"`, {
+      encoding: 'utf-8',
+      cwd: ROOT_DIR,
+      stdio: ['ignore', 'pipe', 'ignore']
+    });
+    return matter(committed);
   } catch {
-    // If git command fails, assume content changed
-    return true;
+    // New or renamed file, or a repo with no commits yet
+    return null;
   }
 }
 
@@ -217,9 +169,20 @@ function updateFrontmatter(filePath, isPreCommit = false, forceUpdate = false) {
       frontmatter.pubDatetime = now;
       updated = true;
     } else {
-      // Only update modDatetime if the actual content (not just frontmatter) changed
-      const contentChanged = hasContentChanged(filePath);
-      if (contentChanged) {
+      // modDatetime means "changed since readers first saw it", so it only
+      // applies to posts that were already published in the last commit.
+      const committed = getCommittedPost(filePath);
+      const wasDraft = Boolean(committed?.data.draft);
+      const isDraft = Boolean(frontmatter.draft);
+
+      if (wasDraft && !isDraft) {
+        // Publishing: a date left over from drafting would show as "Updated"
+        // or sort the post by its draft date.
+        if (frontmatter.modDatetime) {
+          delete frontmatter.modDatetime;
+          updated = true;
+        }
+      } else if (committed && !wasDraft && !isDraft && committed.content.trim() !== body.trim()) {
         frontmatter.modDatetime = now;
         updated = true;
       }
