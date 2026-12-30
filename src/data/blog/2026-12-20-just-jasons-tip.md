@@ -1,9 +1,10 @@
 ---
 title: I Built a Tip Calculator That Judges You
-pubDatetime: 2026-12-20T18:00:00.000Z
+pubDatetime: 2026-12-30T03:58:00.000Z
+modDatetime: 2026-12-30T03:58:57.258Z
 slug: just-jasons-tip
 featured: false
-draft: true
+draft: false
 tags:
     - React Native
     - SwiftUI
@@ -58,6 +59,6 @@ Next I want to see if it can save those receipts, or send them off to email or f
 
 ## Has Jason seen it?
 
-Not the coin. That'll be new to him. The app is on TestFlight while it waits for approval in the App Store, and [the code is on GitHub](https://github.com/keif/tip-calculator).
+He has. I haven't gotten word on his reaction yet, but everyone else has liked it. The app is [in the App Store](https://apps.apple.com/us/app/just-jasons-tip/id6847323812) now, and [the code is on GitHub](https://github.com/keif/tip-calculator).
 
 I doubt he'll read this. But if he does, hi Jason. It's 20%.
