@@ -1,10 +1,9 @@
 ---
 title: Can a Message Travel Like an AirTag?
-pubDatetime: 2026-12-23T18:00:00.000Z
-modDatetime: 2026-12-24T04:38:29.400Z
+pubDatetime: 2026-12-31T08:01:48.000Z
 slug: messages-like-an-airtag
 featured: false
-draft: true
+draft: false
 tags:
     - Bluetooth
     - Mobile
