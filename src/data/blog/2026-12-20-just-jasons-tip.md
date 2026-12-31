@@ -1,7 +1,6 @@
 ---
 title: I Built a Tip Calculator That Judges You
 pubDatetime: 2026-12-30T03:58:00.000Z
-modDatetime: 2026-12-30T03:58:57.258Z
 slug: just-jasons-tip
 featured: false
 draft: false
