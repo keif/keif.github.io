@@ -1,7 +1,7 @@
 ---
 title: My Chimney Warranty Wants Receipts
 pubDatetime: 2026-12-23T17:00:00.000Z
-modDatetime: 2026-12-23T21:10:20.863Z
+modDatetime: 2026-12-31T06:25:47.686Z
 slug: warranty-wants-receipts
 featured: false
 draft: true
@@ -28,13 +28,13 @@ So now a task can be marked as required by a warranty. You tell it what the warr
 
 Building that meant looking hard at what happens when you mark a task complete, and it wasn't great.
 
-You could add photos to a finished task. The API checked that they were valid, and then threw them away. And on mobile, if the save failed, the app told you "Task Completed" anyway. (Good job, champ!)
+You could add photos to a finished task. The API checked that they were valid, and then threw them away. And on mobile, if the save failed, the app told you "Task Completed" anyway.
 
 Home Companion is still in a demo state. It's me and a couple of friends using it, so I file both of those under beta testing. But an app that's supposed to hold your proof can't lose the photos and then tell you everything's fine. The photos save now, and a failed save keeps the form open with what you typed and tells you why.
 
 ## The tests were fine, too
 
-I had one more like that this month. I wrote about [Umami deciding Home Companion's server was a bot](/posts/goatcounter-to-umami/): it answered every signup event with a cheerful 200 and stored nothing.
+I had one more like that around the same time. I wrote about [Umami deciding Home Companion's server was a bot](/posts/goatcounter-to-umami/): it answered every signup event with a cheerful 200 and stored nothing.
 
 The signup tests passed the whole time. They swapped the function that sends the event for a fake one, so all they could tell you was that we'd _tried_ to send something. I found it the way I find most things: develop, test locally, release, test again.
 
