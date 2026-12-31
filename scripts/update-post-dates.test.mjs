@@ -8,6 +8,9 @@ import matter from "gray-matter"
 
 const ROOT = join(import.meta.dirname, "..")
 const POST = "src/data/blog/post.md"
+const OTHER_POST = "src/data/blog/old name.md"
+// Long enough for git to see an edited post as a rename.
+const LONG_BODY = "A line of the post.\n".repeat(20)
 const PUBLISHED = "2026-12-01T12:00:00.000Z"
 const OLD_EDIT = "2026-12-02T12:00:00.000Z"
 
@@ -22,6 +25,11 @@ function write(body, fields = {}) {
     const lines = Object.entries({ title: "Post", pubDatetime: PUBLISHED, ...fields }).map(([k, v]) => `${k}: ${v}`)
     writeFileSync(join(repo, POST), `---\n${lines.join("\n")}\n---\n\n${body}\n`)
     run("git", "add", POST)
+}
+
+/** Renames the post, as when its filename moves to the publish date. */
+function rename(from) {
+    run("git", "mv", from, POST)
 }
 
 function commit() {
@@ -94,4 +102,30 @@ test("frontmatter-only edits to a published post keep its updated date", () => {
     commit()
     write("Same body", { draft: false, modDatetime: OLD_EDIT, featured: true })
     assert.equal(iso(modDatetimeAfterHook()), OLD_EDIT)
+})
+
+test("renaming and editing a published post sets the updated date", () => {
+    write(`${LONG_BODY}\nFirst version`, { draft: false })
+    run("git", "mv", POST, OTHER_POST)
+    commit()
+    rename(OTHER_POST)
+    write(`${LONG_BODY}\nSecond version`, { draft: false })
+    assert.ok(new Date(modDatetimeAfterHook()) > new Date(PUBLISHED))
+})
+
+test("renaming a published post without editing it gets no updated date", () => {
+    write(LONG_BODY, { draft: false })
+    run("git", "mv", POST, OTHER_POST)
+    commit()
+    rename(OTHER_POST)
+    assert.equal(modDatetimeAfterHook(), undefined)
+})
+
+test("renaming a draft while publishing it drops the leftover updated date", () => {
+    write(LONG_BODY, { draft: true, modDatetime: OLD_EDIT })
+    run("git", "mv", POST, OTHER_POST)
+    commit()
+    rename(OTHER_POST)
+    write(LONG_BODY, { draft: false, modDatetime: OLD_EDIT })
+    assert.equal(modDatetimeAfterHook(), undefined)
 })

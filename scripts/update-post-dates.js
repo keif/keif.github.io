@@ -142,16 +142,29 @@ function findBlogFiles(specificFiles = []) {
   return allFiles;
 }
 
+function getCommittedPath(filePath) {
+  // -z output for a rename is: status, old path, new path
+  const fields = execSync('git diff --cached -M --name-status --diff-filter=R -z', {
+    encoding: 'utf-8',
+    cwd: ROOT_DIR
+  }).split('\0');
+
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    if (fields[i + 2] === filePath) return fields[i + 1];
+  }
+  return filePath;
+}
+
 function getCommittedPost(filePath) {
   try {
-    const committed = execSync(`git show HEAD:"${filePath}"`, {
+    const committed = execSync(`git show HEAD:"${getCommittedPath(filePath)}"`, {
       encoding: 'utf-8',
       cwd: ROOT_DIR,
       stdio: ['ignore', 'pipe', 'ignore']
     });
     return matter(committed);
   } catch {
-    // New or renamed file, or a repo with no commits yet
+    // New file, or a repo with no commits yet
     return null;
   }
 }
