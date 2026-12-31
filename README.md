@@ -217,7 +217,7 @@ This blog setup includes several enhancements over the standard AstroPaper theme
 
 ### Automatic Date Management
 
-- **Pre-commit hooks** automatically update `modDatetime` when posts are modified
+- **Pre-commit hooks** automatically update `modDatetime` when published posts are modified
 - **New posts** automatically get `pubDatetime` set during creation
 - **ISO 8601 format** with milliseconds for precise timestamps
 - **Cross-platform** support (Windows, macOS, Linux)
