@@ -5,7 +5,7 @@ This system automatically manages `pubDatetime` and `modDatetime` fields in blog
 ## Overview
 
 - **New posts**: Automatically get `pubDatetime` set to creation time
-- **Modified posts**: Automatically get `modDatetime` updated on commit via pre-commit hook
+- **Modified posts**: Published posts automatically get `modDatetime` updated on commit via pre-commit hook
 - **Date format**: ISO 8601 UTC with milliseconds (e.g., `2025-06-09T02:41:38.032Z`)
 - **Blog location**: `src/data/blog/**/*.{md,mdx}`
 
@@ -62,7 +62,7 @@ node scripts/rotate-featured.js --count=8 --dry-run
 The pre-commit hook automatically:
 1. Detects modified blog posts in staging area
 2. Sets `pubDatetime` for new posts (posts without this field)
-3. Updates `modDatetime` for existing posts
+3. Updates `modDatetime` for posts that are already published
 4. Re-stages the updated files
 5. Runs `lint-staged` if available
 
@@ -71,7 +71,9 @@ The pre-commit hook automatically:
 | Scenario | Action |
 |----------|--------|
 | New post (no `pubDatetime`) | Set `pubDatetime = now` |
-| Existing post with content changes | Set `modDatetime = now` |
+| Published post with content changes | Set `modDatetime = now` |
+| Draft with content changes | No change |
+| Draft being published | Remove `modDatetime` if present; set `pubDatetime` yourself |
 | Frontmatter-only changes (e.g., featured status) | No date update |
 | Unchanged post | No action |
 | Non-blog file | Ignored |
@@ -79,7 +81,8 @@ The pre-commit hook automatically:
 ### Smart Content Detection
 
 The system uses Git diff analysis to distinguish between:
-- **Content changes**: Modifications to the post body trigger `modDatetime` updates
+- **Content changes**: Modifications to the body of a published post trigger `modDatetime` updates
+- **Drafts**: Edits before a post is published, including the commit that publishes it, don't set `modDatetime`
 - **Frontmatter-only changes**: Updates to metadata (featured, tags, etc.) don't affect `modDatetime`
 
 This ensures that `modDatetime` accurately reflects when the actual content was last modified, not just when metadata was updated.
