@@ -1,10 +1,9 @@
 ---
 title: My Chimney Warranty Wants Receipts
-pubDatetime: 2026-12-23T17:00:00.000Z
-modDatetime: 2026-12-31T06:25:47.686Z
+pubDatetime: 2026-12-31T07:51:37.000Z
 slug: warranty-wants-receipts
 featured: false
-draft: true
+draft: false
 tags:
     - Home Companion
     - Testing
